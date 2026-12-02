@@ -18,19 +18,36 @@ def create_post(conn, title, description, exp_date, public, file_name, uid):
     conn.commit()
     return post_id
 
+def create_tag(conn, new_tag):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''INSERT INTO tag (tag_name)
+        values (%s)''', [new_tag]) 
+        conn.commit()
+        return curs.lastrowid
+
+def add_post_tag(conn, post_id, tag_id):
+    with dbi.cursor(conn) as curs:
+        curs.execute('''insert into post_tag (post_id, tag_id)
+            values (%s, %s)''', [post_id, tag_id])
+        conn.commit()
+                      
+                     
+'''
 def get_public_posts(conn):
     """Returns all post that are public"""
     with dbi.dict_cursor(conn) as curs:
-        curs.execute(''' select * from post where public = true order by post_id desc''')
+        curs.execute(select * from post where public = true order by post_id desc)
         public_posts = curs.fetchall()
     return public_posts
 
 def get_private_posts(conn):
-     """Returns all post that are private"""
+    """Returns all post that are private"""
     with dbi.dict_cursor(conn) as curs:
-        curs.execute(''' select * from post where public = false order by post_id desc''')
-        private_posts = curs.fetchall()
+            curs.execute( select * from post where public = false order by post_id desc)
+            private_posts = curs.fetchall()
     return private_posts
+'''             
+
 
 
 

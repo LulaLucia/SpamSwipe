@@ -217,7 +217,8 @@ def create_post():
     if request.method == 'POST': 
          title = request.form.get('title')
          description = request.form.get('description')
-         #tag = request.form.get('tag')
+         tag = request.form.get('tag')
+         new_tag = request.form.get('new_tag')
          exp_date = request.form.get('exp_date')
          public = request.form.get('visibility') == 'public'
 
@@ -247,13 +248,21 @@ def create_post():
          f.save(pathname)
          os.chmod(pathname, 0o444)
 
-        # add post to db
          with dbi.connect() as conn:
-              post_id = query.create_post(conn, title, 
-                                          description, exp_date,
-                                          public, file_name, uid) 
-              flash('Post uploaded successfully.')
-              return redirect(url_for('profile'))
+
+            if new_tag:
+                tag = query.create_tag(conn, new_tag)
+
+
+            post_id = query.create_post(conn, title, 
+                                description, exp_date,
+                                public, file_name, uid) 
+
+            if tag:
+                query.add_post_tag(conn, post_id, tag)
+                
+            flash('Post uploaded successfully.')
+            return redirect(url_for('profile'))
          
     return render_template('create_post.html', page_title = 'Create a Post')
      

@@ -9,7 +9,7 @@ Create post page where logged in user is able to fill out a form to create a new
 <h1>Create a Post</h1>
 
 <form method="post" action="{{url_for('create_post')}}" enctype="multipart/form-data">
-    <label for="title">Title your post:</label>
+    <label for="title">Title Your Post:</label>
       <input type="text" id="title" name="title" required>
       <br>
 
@@ -19,6 +19,9 @@ Create post page where logged in user is able to fill out a form to create a new
 
       <label for="tag">Tags:</label>
       <input type="text" id="tag" name="tag" >
+
+      <label for="new_tag">Create a New Tag:</label>
+      <input type="text" id="new_tag" name="new_tag">
       <br>
 
       <label for="exp_date">Expiry Date:</label>
