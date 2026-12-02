@@ -26,7 +26,7 @@ def get_public_posts(conn):
     return public_posts
 
 def get_private_posts(conn):
-     """Returns all post that are private"""
+    """Returns all post that are private"""
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select * from post where public = false order by post_id desc''')
         private_posts = curs.fetchall()
