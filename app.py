@@ -284,7 +284,7 @@ def edit_post(post_id):
 
     with dbi.connect() as conn:
         with dbi.dict_cursor(conn) as curs:
-
+            
             curs.execute('''select * from post 
                             where post_id = %s and uid = %s''',
                             [post_id, uid])

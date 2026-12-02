@@ -17,8 +17,61 @@ Create post page where logged in user is able to fill out a form to create a new
       <input type="text" id="description" name="description" >
       <br>
 
+      <!--figuring out multi select dropdown. has to be done alongside javascript-->
       <label for="tag">Tags:</label>
-      <input type="text" id="tag" name="tag" >
+      <div class="dropdown">
+      <button onclick="toggleDropdown()">Select Tags</button>
+      <div id="options" class="dropdown">
+        <label><input type ="checkedbox" value = "tag1">Tag1</label>
+        <label><input type ="checkedbox" value = "tag2">Tag2</label>
+        <label><input type ="checkedbox" value = "tag3">Tag3</label>
+      </div>
+      </div>
+      <div class="selected>"></div>
+
+      <!--javascript for multi select-->
+      <script>
+        function toggleDropdown(){
+          document.getElementById("opotions").classList.toggle("show")
+        }
+        window.onclick = function(event){
+          if (!event.target.matches(".dropdown button")) {
+            let dropdowns = 
+            document.getElementsByClassName("dropdown-content");
+            for (let i = 0; i < dropdowns.length; i++) {
+              let openDropdown = dropdowns[i];
+              if (openDropdown.classList.contains('show')) {
+                openDropdown.classList.remove('show');
+              }
+            }
+          }
+        }
+        document.querySelectorAll('.dropdown-content input[type="checkbox"]').forEach(checkbox => {
+          checkbox.addEventListener('change', function() {
+            const text = this.value;
+            const selectedItems = document.querySelector('.selected-items');
+            const existingItem = selectedItems.querySelector('[data-value="${text}"]');
+
+            if(this.checked){
+              if (!existingItem) {
+                const selectedItem = 
+                document.createElement('div');
+                selectedItem.setAttribute('data-value', text);
+                selectedItem.innerText = text;
+                selectedItem.appendChild(selectedItem);
+              }
+            }
+            else {
+              if (existingItem) {
+                existingItem.remove();
+              }
+            }
+          });
+        });
+      </script>
+
+      <label for="new_tag">Create a New Tag:</label>
+      <input type="text" id="new_tag" name="new_tag" >
       <br>
 
       <label for="exp_date">Expiry Date:</label>
