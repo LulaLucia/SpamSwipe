@@ -49,11 +49,16 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 @app.route('/')
 def index():
-    """Checks if the user is logged in, if so displays the home feed page. If not logged in redirects to login page"""
     if session.get('logged_in'):
+        uid = session.get('uid')
         conn = dbi.connect()
         curs = dbi.dict_cursor(conn)
-        curs.execute('''select post_id, title, description, exp_date, file_name from post''')
+        curs.execute('''
+            SELECT post_id, title, description, exp_date, file_name FROM post
+            WHERE (exp_date IS NULL OR exp_date >= CURDATE())
+              AND NOT EXISTS (
+                  SELECT 1 FROM seen WHERE post.post_id = seen.post_id AND seen.uid = %s )
+            ORDER BY post_id DESC ''', [uid])
         post = curs.fetchall()
         return render_template('main.html', page_title='Home', username=session.get('username'), post = post)
     else: 
@@ -212,6 +217,11 @@ def logout():
 
 @app.route('/post/', methods = ['GET', 'POST'])
 def create_post():
+  #checks if logged in
+  if not session.get('logged_in'):
+      flash("Please log in first")
+      return redirect(url_for('index'))
+  
     '''uploads create_post form information into database
         and processes files'''
     if request.method == 'POST': 
@@ -383,31 +393,69 @@ def saved_posts():
 
 @app.route('/savepost/', methods = ['POST'])
 def savepost():
-    """Allows user to save post to their account. if post is already saved, does not allow for duplicates."""
+    if not session.get('logged_in'):
+        return jsonify({'error': 'Please log in first'}), 401
+    
     uid = session.get('uid')
-    postid = request.form.get('post_id')
-    conn = dbi.connect()
-    curs = dbi.dict_cursor(conn)
+    data = request.get_json(silent=True) or {}
+    postid = data.get('post_id') or request.form.get('post_id')
+    if not postid:
+        return jsonify({'error': 'Missing post_id'}), 400
 
+    with dbi.connect() as conn:
+        curs = dbi.dict_cursor(conn)
     #stops from user saving post twice, prob wont be needed in final version
-    curs.execute('''select * from saved where uid = %s and post_id = %s''', [uid, postid])
-    dup = curs.fetchone()
+        curs.execute('''
+            SELECT post_id FROM post
+            WHERE post_id = %s AND (exp_date IS NULL OR exp_date >= CURDATE())
+            FOR UPDATE
+        ''', [postid])
+        if curs.fetchone() is None:
+            return jsonify({'error': 'Post not found or expired'}), 404
 
-    if dup:
-        flash('Already Saved')
+        curs.execute('''SELECT 1 FROM saved WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
+        already_saved = curs.fetchone() is not None
+        if not already_saved:
+            curs.execute('''INSERT IGNORE INTO saved(uid, post_id) VALUES (%s, %s)''', [uid, postid])
 
-    else: 
-        curs.execute('''insert into saved(uid,post_id) values (%s, %s)''',[uid, postid])
+        curs.execute('''SELECT 1 FROM seen WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
+        if curs.fetchone() is None:
+            curs.execute('''INSERT IGNORE INTO seen(uid, post_id) VALUES (%s, %s)''', [uid, postid])
+
         conn.commit()
-        flash('Saved!')
-        return redirect(url_for('index'))
 
-    return redirect(url_for('index'))
+    return jsonify({
+        'status': 'saved',
+        'already_saved': already_saved,
+        'post_id': postid
+    })
 
-@app.route('/following/')
-def following_feed():
-    """Currently only displays following page. In future will show tags/users the user follows"""
-    return render_template('following_feed.html', page_title='Following Feed')
+@app.route('/rejected/', methods = ['POST'])
+def rejected():
+    if not session.get('logged_in'):
+        return jsonify({'error': 'Please log in first'}), 401
+
+    uid = session.get('uid')
+    data = request.get_json(silent=True) or {}
+    postid = data.get('post_id') or request.form.get('post_id')
+    if not postid:
+        return jsonify({'error': 'Missing post_id'}), 400
+    
+    with dbi.connect() as conn:
+        curs = dbi.dict_cursor(conn)
+
+        curs.execute('''SELECT 1 FROM seen WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
+        already_seen = curs.fetchone() is not None
+        if not already_seen:
+            curs.execute('''INSERT IGNORE INTO seen(uid, post_id) VALUES (%s, %s)''', [uid, postid])
+
+        conn.commit()
+
+    return jsonify({
+        'status': 'rejected',
+        'already_seen': already_seen,
+        'post_id': postid
+    })
 
 if __name__ == '__main__':
     import sys, os
