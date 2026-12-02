@@ -43,7 +43,7 @@ app.config['TRAP_BAD_REQUEST_ERRORS'] = True
 
 # new for file upload
 app.config['UPLOADS'] = '/students/mlpteam/uploads/'
-app.config['MAX_CONTENT_LENGTH'] = 1*1024*1024 # 1 MB
+app.config['MAX_CONTENT_LENGTH'] = 5*1024*1024 # 5 MB
 
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
