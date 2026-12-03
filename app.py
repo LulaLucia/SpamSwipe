@@ -54,16 +54,13 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 def index():
     if session.get('logged_in'):
         uid = session.get('uid')
-        conn = dbi.connect()
-        curs = dbi.dict_cursor(conn)
-        curs.execute('''
-            SELECT post_id, title, description, exp_date, file_name FROM post
-            WHERE (exp_date IS NULL OR exp_date >= CURDATE())
-              AND NOT EXISTS (
-                  SELECT 1 FROM seen WHERE post.post_id = seen.post_id AND seen.uid = %s )
-            ORDER BY post_id DESC ''', [uid])
-        post = curs.fetchall()
-        return render_template('main.html', page_title='Home', username=session.get('username'), post = post)
+
+        with dbi.connect() as conn:
+            post = query.get_feed_posts(conn, uid)
+
+        return render_template('main.html', page_title='Home', 
+                               username=session.get('username'), 
+                               post = post)
     else: 
         return redirect(url_for('login_page'))
 
@@ -102,7 +99,10 @@ def signup():
     password2 = request.form.get("password2")
     name = request.form.get("name").strip()
     email = request.form.get("email").strip()
-    org = request.form.get("org")
+    if request.form.get('org'):
+        org = 1
+    else:
+        org = 0
 
     if username == '':
         flash('username is required')

@@ -28,6 +28,24 @@ def get_posts(conn):
               group by post.post_id;''')
         return curs.fetchall()
 
+def get_feed_posts(conn,uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute(''' select post.post_id,
+            post.title, post.description,
+            post.exp_date, post.file_name,
+            group_concat(tag.tag_name separator ', ') as tags
+            from post
+            left join post_tag using (post_id)
+            left join tag using (tag_id)
+            where (post.exp_date IS NULL
+            OR post.exp_date >= CURDATE())
+            and not exists (select 1 from seen
+                where post.post_id = seen.post_id
+                and seen.uid = %s)
+            group by post.post_id
+            order by post.post_id desc''', [uid])
+        return curs.fetchall()
+
 def create_tag(conn, new_tag):
     with dbi.dict_cursor(conn) as curs:
         # create a new tag, update existing if it already does
@@ -88,22 +106,7 @@ def remove_post_tags(conn, post_id):
         where post_id = %s''', [post_id])
 
 
-                     
-'''
-def get_public_posts(conn):
-    """Returns all post that are public"""
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute(select * from post where public = true order by post_id desc)
-        public_posts = curs.fetchall()
-    return public_posts
 
-def get_private_posts(conn):
-    """Returns all post that are private"""
-    with dbi.dict_cursor(conn) as curs:
-            curs.execute( select * from post where public = false order by post_id desc)
-            private_posts = curs.fetchall()
-    return private_posts
-'''             
 
 
 

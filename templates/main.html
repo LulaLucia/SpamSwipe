@@ -20,6 +20,11 @@
                     <img src="{{ url_for('uploaded_file', filename=p.file_name) }}"
                         alt="{{ p.title }}">
                     {% endif %}
+                    
+                    {% if p.tags %}
+                        <p>Tags: {{p.tags }}</p>
+                    {% endif %}
+
                     <p>Expires on: {{ p.exp_date }}</p>
                 </div>
             </div>
