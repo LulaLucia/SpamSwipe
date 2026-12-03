@@ -17,8 +17,15 @@ Create post page where logged in user is able to fill out a form to create a new
       <input type="text" id="description" name="description" >
       <br>
 
-      <label for="tag">Tags:</label>
-      <input type="text" id="tag" name="tag" >
+      <label for="tags">Select an Existing Tag:</label>
+      <input type="text" name="tag" list="existing_tags">
+      <input type="text" name="tag" list="existing_tags">
+      <input type="text" name="tag" list="existing_tags">
+      <datalist id="existing_tags">
+        {% for tag in tags %}
+          <option value="{{ tag.tag_name }}">
+        {% endfor %}
+      </datalist>
 
       <label for="new_tag">Create a New Tag:</label>
       <input type="text" id="new_tag" name="new_tag">

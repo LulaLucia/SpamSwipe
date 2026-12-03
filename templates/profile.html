@@ -45,7 +45,11 @@ Displays logged in user profile information and post they have created.-->
                 target="_blank">
                 Open image</a>
             {% endif %}
-            <br>
+
+            {% if p.tags %}
+                <p>Tags: {{ p.tags }}</p>
+            {% endif %}
+
             <p>Expires on: {{ p.exp_date }}</p>
 
             <!-- button to edit post -->

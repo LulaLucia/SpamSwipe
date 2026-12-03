@@ -20,11 +20,22 @@ Allows user to fill out a form to edit post they have created.-->
       name="description" value ="{{ post.description or '' }}">
       <br>
 
-      <!-- 
-      <label for="tag">Edit Tags:</label>
-      <input type="text" id="tag" name="tag" >
-      <br>
-      -->
+      <!-- edit tags -->
+       {% for tag in post_tags %}
+       <input type="text" name="tag"
+       list="existing_tags" value=" {{ tag.tag_name }}">
+       {% endfor %}
+
+       <input type="text" name="tag" list="existing_tags">
+
+       <datalist id="existing_tags">
+          {% for tag in tags %}
+            <option value="{{ tag.tag_name }}">
+          {% endfor %}
+       </datalist>
+
+       <label for="new_tag">Create New Tags:</label>
+       <input type="text" id="new_tag" name="new_tag">
 
       <label for="exp_date">Edit Expiry Date:</label>
       <!-- change to date type in table? -->

@@ -1,13 +1,14 @@
 # November 25, 2026 
 #Polina P, Meleny S, Lula L
+
 import os
 # Flask root application to define flask instance and define routes
+import uuid
+# for generating unique file names so files with the same name are allowed
 
 from flask import (Flask, render_template, make_response, url_for, request,
                    redirect, flash, session, send_from_directory, jsonify)
 from werkzeug.utils import secure_filename
-
-app = Flask(__name__)
 
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
@@ -16,6 +17,8 @@ from pymysql import IntegrityError
 import secrets
 import cs304dbi as dbi
 import query
+
+app = Flask(__name__)
 
 pwd_context = CryptContext(
     schemes=["argon2", "bcrypt"],
@@ -43,17 +46,22 @@ app.config['TRAP_BAD_REQUEST_ERRORS'] = True
 
 # new for file upload
 app.config['UPLOADS'] = '/students/mlpteam/uploads/'
-app.config['MAX_CONTENT_LENGTH'] = 1*1024*1024 # 1 MB
+app.config['MAX_CONTENT_LENGTH'] = 5*1024*1024 # 5 MB
 
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 @app.route('/')
 def index():
-    """Checks if the user is logged in, if so displays the home feed page. If not logged in redirects to login page"""
     if session.get('logged_in'):
+        uid = session.get('uid')
         conn = dbi.connect()
         curs = dbi.dict_cursor(conn)
-        curs.execute('''select post_id, title, description, exp_date, file_name from post''')
+        curs.execute('''
+            SELECT post_id, title, description, exp_date, file_name FROM post
+            WHERE (exp_date IS NULL OR exp_date >= CURDATE())
+              AND NOT EXISTS (
+                  SELECT 1 FROM seen WHERE post.post_id = seen.post_id AND seen.uid = %s )
+            ORDER BY post_id DESC ''', [uid])
         post = curs.fetchall()
         return render_template('main.html', page_title='Home', username=session.get('username'), post = post)
     else: 
@@ -80,9 +88,8 @@ def profile():
     curs.execute('''select username, name, org_acct, email from user where uid = %s''', [uid])
     user = curs.fetchone()
 
-    #posts
-    curs.execute('''select post_id, title, description, exp_date, file_name from post where uid = %s''', [uid])
-    post = curs.fetchall()
+    # user's posts
+    post = query.get_user_posts(conn, uid)
 
     return render_template('profile.html', page_title='Profile', user = user, post = post)
 
@@ -212,60 +219,88 @@ def logout():
 
 @app.route('/post/', methods = ['GET', 'POST'])
 def create_post():
-    '''uploads create_post form information into database
-        and processes files'''
+    '''uploads post information into db and processes files'''
+
+    #checks if logged in
+    if not session.get('logged_in'):
+      flash("Please log in first")
+      return redirect(url_for('index'))
+    
+    # retrieves new post information
     if request.method == 'POST': 
          title = request.form.get('title')
          description = request.form.get('description')
-         tag = request.form.get('tag')
-         new_tag = request.form.get('new_tag')
+         tags = request.form.getlist('tag')
+         new_tag = request.form.get('new_tag', '')
          exp_date = request.form.get('exp_date')
          public = request.form.get('visibility') == 'public'
 
          uid = session.get('uid')
+
          if uid is None:
              return redirect(url_for('login'))
 
-         # get uploaded file
+        # get uploaded file
          f = request.files.get('file_name')
 
          if f is None or f.filename == '':
-             flash('Please select a file.')
-             return redirect(url_for('create_post'))
+                flash('Please select a file.')
+                return redirect(url_for('create_post'))
 
          original_name = secure_filename(f.filename)
          extension = original_name.rsplit('.', 1)[-1].lower()
 
          if '.' not in original_name or extension not in ALLOWED_EXTENSIONS:
-             flash('Inavlid file type.')
-             return redirect(url_for('create_post'))
+                flash('Inavlid file type.')
+                return redirect(url_for('create_post'))
 
-        # name file
-         file_name = secure_filename(f.filename)
+        # generate a unique file name 
+         file_name = file_name = str(uuid.uuid4()) + "." + extension
 
         # save file
          pathname = os.path.join(app.config['UPLOADS'], file_name)
          f.save(pathname)
          os.chmod(pathname, 0o444)
 
+        # make tag posts with existing or new tags
+        # or no tags
          with dbi.connect() as conn:
 
-            if new_tag:
-                tag = query.create_tag(conn, new_tag)
+            tag_ids = set()
 
+            for tag in tags:
+                if tag.strip():
+                    tag_id = query.get_tag_id(conn, tag.strip())
 
-            post_id = query.create_post(conn, title, 
-                                description, exp_date,
-                                public, file_name, uid) 
+                    if tag_id is None:
+                        flash('Please select an existing tag.')
+                        return redirect(url_for('create_post'))
 
-            if tag:
-                query.add_post_tag(conn, post_id, tag)
-                
+                    tag_ids.add(tag_id)
+
+            for tag in new_tag.split(','):
+                if tag.strip():
+                    tag_id = query.create_tag(conn, tag.strip())
+                    tag_ids.add(tag_id)
+
+            post_id = query.create_post(conn, title, description, exp_date,
+                                        public, file_name, uid)
+
+            for tag_id in tag_ids:
+                query.add_post_tag(conn, post_id, tag_id)
+
+            conn.commit()
+
             flash('Post uploaded successfully.')
             return redirect(url_for('profile'))
          
-    return render_template('create_post.html', page_title = 'Create a Post')
-     
+    with dbi.connect() as conn:
+        tags = query.get_tags(conn)
+
+    return render_template('create_post.html', 
+                           page_title = 'Create a Post',
+                           tags=tags)
+    
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
     """Displays file"""
@@ -285,35 +320,68 @@ def edit_post(post_id):
     with dbi.connect() as conn:
         with dbi.dict_cursor(conn) as curs:
 
-            curs.execute('''select * from post 
+            curs.execute('''select post_id, uid, title, description,
+                            exp_date, public, file_name
+                            from post 
                             where post_id = %s and uid = %s''',
-                         [post_id, uid])
+                            [post_id, uid])
 
             post = curs.fetchone()
 
             if post is None:
                 flash('Post not found.')
-                return redirect(url_for('profile.html'))
+                return redirect(url_for('profile'))
+
+            tags = query.get_tags(conn)
+            post_tags = query.get_post_tags(conn, post_id)
 
             if request.method == 'POST':
                 title = request.form.get('title')
                 description = request.form.get('description')
-                #tag = request.form.get('tag')
                 exp_date = request.form.get('exp_date')
                 public = request.form.get('visibility') == 'public'
+                tags = request.form.getlist('tag')
+                new_tag = request.form.get('new_tag', '')
+
+                tag_ids = set()
+
+                # get ids of selected existing tags
+                for tag in tags:
+                    if tag.strip():
+                        tag_id = query.get_tag_id(conn, tag.strip())
+
+                        if tag_id is None:
+                            flash('Please select an existing tag.')
+                            return redirect(url_for('edit_post', post_id=post_id))
+
+                        tag_ids.add(tag_id)
+
+                # create new tags
+                for tag in new_tag.split(','):
+                    if tag.strip():
+                        tag_id = query.create_tag(conn, tag.strip())
+                        tag_ids.add(tag_id)
 
                 curs.execute('''update post
                 set title = %s, description = %s, 
                 exp_date = %s, public = %s
                 where post_id = %s and uid = %s''', [title, description, exp_date,
-                                                     public, post_id, uid]
+                                                        public, post_id, uid]
                                                     )
+
+                # remove previous tag associations in db
+                query.remove_post_tags(conn, post_id)
+
+                # insert updated tag associations in db
+                for tag_id in tag_ids:
+                    query.add_post_tag(conn, post_id, tag_id)
+
                 conn.commit()
 
                 flash('Post updated successfully!')
                 return redirect(url_for('profile'))
 
-    return render_template('edit_post.html', page_title='Edit Post', post=post)
+    return render_template('edit_post.html', page_title='Edit Post', post=post, tags=tags, post_tags=post_tags)
 
 
 @app.route('/delete/<int:post_id>', methods=['POST'])
@@ -327,18 +395,42 @@ def delete_post(post_id):
     
     with dbi.connect() as conn:
         with dbi.dict_cursor(conn) as curs:
-    
+
+                # get filename before deleting post
+                curs.execute('''select file_name from post
+                    where post_id = %s and uid = %s''',
+                    [post_id, uid])
+
+                post = curs.fetchone()
+
+                if post is None:
+                    flash('Post not found.')
+                    return redirect(url_for('proile'))
+
+                # delete post from db
                 curs.execute('''delete from post where
-                post_id = %s and uid = %s''', [post_id, uid])
+                post_id = %s and uid = %s''', 
+                [post_id, uid])
 
                 if curs.rowcount == 0:
                     flash('Post not found.')
+                    return redirect(url_for('profile'))
 
-                else:
-                    conn.commit()
-                    flash('Post deleted successfully!')
-    
-        return redirect(url_for('profile'))
+                conn.commit()
+
+                # delete image from uploads folder
+                if post['file_name']:
+                    pathname = os.path.join(app.config['UPLOADS'],
+                                            post['file_name'])
+
+                    try:
+                        os.remove(pathname)
+                    except OSError:
+                        app.logger.warning('Could not delete uploaded file.')
+
+                flash('Post deleted successfully')
+
+                return redirect(url_for('profile'))
 
 
 @app.route('/unsave/<int:post_id>', methods=['POST'])
@@ -392,31 +484,69 @@ def saved_posts():
 
 @app.route('/savepost/', methods = ['POST'])
 def savepost():
-    """Allows user to save post to their account. if post is already saved, does not allow for duplicates."""
+    if not session.get('logged_in'):
+        return jsonify({'error': 'Please log in first'}), 401
+    
     uid = session.get('uid')
-    postid = request.form.get('post_id')
-    conn = dbi.connect()
-    curs = dbi.dict_cursor(conn)
+    data = request.get_json(silent=True) or {}
+    postid = data.get('post_id') or request.form.get('post_id')
+    if not postid:
+        return jsonify({'error': 'Missing post_id'}), 400
 
+    with dbi.connect() as conn:
+        curs = dbi.dict_cursor(conn)
     #stops from user saving post twice, prob wont be needed in final version
-    curs.execute('''select * from saved where uid = %s and post_id = %s''', [uid, postid])
-    dup = curs.fetchone()
+        curs.execute('''
+            SELECT post_id FROM post
+            WHERE post_id = %s AND (exp_date IS NULL OR exp_date >= CURDATE())
+            FOR UPDATE
+        ''', [postid])
+        if curs.fetchone() is None:
+            return jsonify({'error': 'Post not found or expired'}), 404
 
-    if dup:
-        flash('Already Saved')
+        curs.execute('''SELECT 1 FROM saved WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
+        already_saved = curs.fetchone() is not None
+        if not already_saved:
+            curs.execute('''INSERT IGNORE INTO saved(uid, post_id) VALUES (%s, %s)''', [uid, postid])
 
-    else: 
-        curs.execute('''insert into saved(uid,post_id) values (%s, %s)''',[uid, postid])
+        curs.execute('''SELECT 1 FROM seen WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
+        if curs.fetchone() is None:
+            curs.execute('''INSERT IGNORE INTO seen(uid, post_id) VALUES (%s, %s)''', [uid, postid])
+
         conn.commit()
-        flash('Saved!')
-        return redirect(url_for('index'))
 
-    return redirect(url_for('index'))
+    return jsonify({
+        'status': 'saved',
+        'already_saved': already_saved,
+        'post_id': postid
+    })
 
-@app.route('/following/')
-def following_feed():
-    """Currently only displays following page. In future will show tags/users the user follows"""
-    return render_template('following_feed.html', page_title='Following Feed')
+@app.route('/rejected/', methods = ['POST'])
+def rejected():
+    if not session.get('logged_in'):
+        return jsonify({'error': 'Please log in first'}), 401
+
+    uid = session.get('uid')
+    data = request.get_json(silent=True) or {}
+    postid = data.get('post_id') or request.form.get('post_id')
+    if not postid:
+        return jsonify({'error': 'Missing post_id'}), 400
+    
+    with dbi.connect() as conn:
+        curs = dbi.dict_cursor(conn)
+
+        curs.execute('''SELECT 1 FROM seen WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
+        already_seen = curs.fetchone() is not None
+        if not already_seen:
+            curs.execute('''INSERT IGNORE INTO seen(uid, post_id) VALUES (%s, %s)''', [uid, postid])
+
+        conn.commit()
+
+    return jsonify({
+        'status': 'rejected',
+        'already_seen': already_seen,
+        'post_id': postid
+    })
 
 if __name__ == '__main__':
     import sys, os
