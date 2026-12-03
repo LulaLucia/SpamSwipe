@@ -23,7 +23,7 @@ Allows user to fill out a form to edit post they have created.-->
       <!-- edit tags -->
        {% for tag in post_tags %}
        <input type="text" name="tag"
-       list="existing_tags" value=" {{ tag.tag_name }}">
+       list="existing_tags" value="{{ tag.tag_name }}">
        {% endfor %}
 
        <input type="text" name="tag" list="existing_tags">

@@ -251,11 +251,11 @@ def create_post():
          extension = original_name.rsplit('.', 1)[-1].lower()
 
          if '.' not in original_name or extension not in ALLOWED_EXTENSIONS:
-                flash('Inavlid file type.')
+                flash('Invalid file type.')
                 return redirect(url_for('create_post'))
 
         # generate a unique file name 
-         file_name = file_name = str(uuid.uuid4()) + "." + extension
+         file_name = str(uuid.uuid4()) + "." + extension
 
         # save file
          pathname = os.path.join(app.config['UPLOADS'], file_name)
@@ -405,7 +405,7 @@ def delete_post(post_id):
 
                 if post is None:
                     flash('Post not found.')
-                    return redirect(url_for('proile'))
+                    return redirect(url_for('profile'))
 
                 # delete post from db
                 curs.execute('''delete from post where
