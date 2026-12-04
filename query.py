@@ -31,7 +31,7 @@ def get_posts(conn):
 def get_feed_posts(conn,uid):
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select post.post_id,
-            post.title, post.description,
+            post.title, post.uid, post.description,
             post.exp_date, post.file_name,
             group_concat(tag.tag_name separator ', ') as tags
             from post

@@ -15,6 +15,7 @@
             <div class="post-slide {% if not loop.first %}hidden{% endif %}" data-post-id="{{ p.post_id }}">
                 <div class="indpost">
                     <h3>{{ p.title }}</h3>
+                    <p>{{p.uid}}</p>
                     <p>{{ p.description }}</p>
                     {% if p.file_name %}
                     <img src="{{ url_for('uploaded_file', filename=p.file_name) }}"
