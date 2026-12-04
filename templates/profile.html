@@ -23,7 +23,12 @@ Displays logged in user profile information and post they have created.-->
     </p>
 </div>
     <div class="tags">
-        <p><strong>Followed Tags: </strong></p>
+        {% if followed_tags %}
+            {% for tag in followed_tags %}
+                <p><strong>Followed Tags: {{ tag.tag_name }}</strong></p>
+            {% endfor %}
+
+        {% endif %}
     </div>
 </div>
 

@@ -88,7 +88,9 @@ def profile():
     # user's posts
     post = query.get_user_posts(conn, uid)
 
-    return render_template('profile.html', page_title='Profile', user = user, post = post)
+    followed_tags = query.get_followed_tags(conn, uid)
+
+    return render_template('profile.html', page_title='Profile', user = user, post = post, followed_tags = followed_tags)
 
 @app.route('/signup/', methods = ["POST"])
 def signup():
