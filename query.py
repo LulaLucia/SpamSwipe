@@ -119,13 +119,14 @@ def delete_post(conn, post_id, uid):
             [post_id, uid])
     return curs.rowcount
 
-def get_valid_post(conn, post_id):
+def get_valid_post(conn, post_id, uid):
     '''checks whether post exists and hasn't expired'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post_id from post
             where post_id = %s
-            and (exp_date is null or exp_date >= curdate())
-            for update''', [post_id])
+            and exp_date >= curdate()
+            and (public = 1 or uid = %s)
+            for update''', [post_id, uid])
         return curs.fetchone()
 
 def get_public_posts(conn):
@@ -283,6 +284,16 @@ def get_filename(conn, post_id, uid):
                             where post_id = %s and uid = %s''',
                             [post_id, uid])
         return curs.fetchone()
+
+def can_access_image(conn, filename, uid):
+    with dbi.cursor(conn) as curs:
+        curs.execute('''select post_id from post
+            where file_name = %s
+            and (public = 1 or %s is not null)''',
+            [filename, uid])
+        return curs.fetchone() is not None
+
+
 
 
 

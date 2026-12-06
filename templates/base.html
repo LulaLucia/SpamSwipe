@@ -27,7 +27,7 @@ base html template for web page structure-->
     {% if session.get('logged_in') %}
       <li><a href="{{url_for('logout')}}">Log Out</a></li>
     {% else %}
-      <li><a href="{{url_for('logout')}}">Log In</a></li>
+      <li><a href="{{url_for('login_page')}}">Log In</a></li>
     {% endif %}
       
   </ul>

@@ -10,14 +10,17 @@ Create post page where logged in user is able to fill out a form to create a new
 
 <form method="post" action="{{url_for('create_post')}}" enctype="multipart/form-data">
     <label for="title">Title Your Post:</label>
-      <input type="text" id="title" name="title" required>
       <br>
+      <input type="text" id="title" name="title" required>
+      <br><br>
 
       <label for="description">Description:</label>
-      <input type="text" id="description" name="description" >
       <br>
+      <input type="text" id="description" name="description" >
+      <br><br>
 
       <label for="tags">Add Tags:</label>
+      <br>
 
       <label for="tag1">Tag 1:</label>
       <input type="text" name="tag" list="existing_tags">
@@ -34,24 +37,26 @@ Create post page where logged in user is able to fill out a form to create a new
         {% endfor %}
       </datalist>
 
-      <br>
+      <br><br>
 
       <label for="exp_date">Expiry Date:</label>
-      <input type="date" id="exp_date" name="exp_date" min="{{ today }}" required />
       <br>
+      <input type="date" id="exp_date" name="exp_date" min="{{ today }}" required />
+      <br><br>
 
       <label for="visibility">Visibility</label>
+      <br>
       <select name="visibility" id="visibility" required>
         <option value="" disabled selected>Pick One</option>
         <option value="public">Public</option>
         <option value="private">Private</option>
      </select>
-     <br>
-
      <br><br>
 
     <label for="picfile">Upload Your Spam File</label>
+    <br>
     <input type="file" name="file_name" accept="image/*" required></label>
+    <br><br><br>
     
   <button type="submit">Upload post</button>
 

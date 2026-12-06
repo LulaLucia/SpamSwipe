@@ -75,6 +75,7 @@ def about():
 def followtags():
     """Displays temp follow tags page"""
     if not session.get('logged_in'):
+        flash('Please log in first.')
         return redirect(url_for('login_page'))
     uid = session['uid']
 
@@ -101,8 +102,8 @@ def profile():
         Gets the logged in users account information and any post they have created. 
         Displays them on profile page."""
     if not session.get('logged_in'):
-       flash("Please log in first")
-       return redirect(url_for('index'))
+       flash("Please log in first.")
+       return redirect(url_for('login_page'))
 
     uid = session.get('uid')
 
@@ -145,7 +146,7 @@ def signup():
         print("redirecting 3 from signup")
         return redirect(url_for('login_page'))
 
-    if email == '' or ("@wellesley.edu" not in email):
+    if not email.lower().endswith('@wellesley.edu'):
         flash('student email is required')
         print("redirecting 4 from signup")
         return redirect(url_for('login_page'))
@@ -161,7 +162,6 @@ def signup():
         return redirect(url_for("login_page"))
     
     hashed = pwd_context.hash(password1)
-    print(hashed)
 
     with dbi.connect() as conn:
         try:
@@ -252,73 +252,82 @@ def create_post():
 
     #checks if logged in
     if not session.get('logged_in'):
-      flash("Please log in first")
-      return redirect(url_for('index'))
+      flash("Please log in first.")
+      return redirect(url_for('login_page'))
     
     # retrieves new post information
     if request.method == 'POST': 
-         title = request.form.get('title')
-         description = request.form.get('description')
-         tags = request.form.getlist('tag')
-         exp_date = request.form.get('exp_date')
-         public = request.form.get('visibility') == 'public'
+        title = request.form.get('title')
+        description = request.form.get('description')
+        tags = request.form.getlist('tag')
+        exp_date = request.form.get('exp_date')
+        public = request.form.get('visibility') == 'public'
 
-         if not exp_date or exp_date < date.today().isoformat():
-             flash('Expiration date must be today or later.')
-             return redirect(url_for('create_post'))
+        if not exp_date or exp_date < date.today().isoformat():
+            flash('Expiration date must be today or later.')
+            return redirect(url_for('create_post'))
 
-         uid = session.get('uid')
+        uid = session.get('uid')
 
-         if uid is None:
-             return redirect(url_for('login_page'))
+        if uid is None:
+            flash('Please log in first.')
+            return redirect(url_for('login_page'))
 
         # get uploaded file
-         f = request.files.get('file_name')
+        f = request.files.get('file_name')
 
-         if f is None or f.filename == '':
+        if f is None or f.filename == '':
                 flash('Please select a file.')
                 return redirect(url_for('create_post'))
 
-         original_name = secure_filename(f.filename)
-         extension = original_name.rsplit('.', 1)[-1].lower()
+        original_name = secure_filename(f.filename)
+        extension = original_name.rsplit('.', 1)[-1].lower()
 
-         if '.' not in original_name or extension not in ALLOWED_EXTENSIONS:
+        if '.' not in original_name or extension not in ALLOWED_EXTENSIONS:
                 flash('Invalid file type.')
                 return redirect(url_for('create_post'))
 
         # generate a unique file name 
-         file_name = str(uuid.uuid4()) + "." + extension
+        file_name = str(uuid.uuid4()) + "." + extension
 
         # save file
-         pathname = os.path.join(app.config['UPLOADS'], file_name)
-         f.save(pathname)
-         os.chmod(pathname, 0o444)
+        pathname = os.path.join(app.config['UPLOADS'], file_name)
 
-        # make tag posts with existing or new tags
-        # or no tags
-         with dbi.connect() as conn:
+        try:
+            f.save(pathname)
+            os.chmod(pathname, 0o444)
 
-            tag_ids = set()
+            # make tag posts with existing or new tags
+            # or no tags
+            with dbi.connect() as conn:
 
-            for tag in tags:
-                if tag.strip():
-                    tag_id = query.get_tag_id(conn, tag.strip())
+                tag_ids = set()
 
-                    if tag_id is None:
-                        tag_id = query.create_tag(conn, tag.strip())
+                for tag in tags:
+                    tag = tag.strip().lower()
 
-                    tag_ids.add(tag_id)
+                    if tag:
+                        tag_id = query.create_tag(conn, tag)
+                        tag_ids.add (tag_id)
 
-            post_id = query.create_post(conn, title, description, exp_date,
-                                        public, file_name, uid)
+                post_id = query.create_post(conn, title, description, 
+                                            exp_date, public, 
+                                            file_name, uid)
 
-            for tag_id in tag_ids:
-                query.add_post_tag(conn, post_id, tag_id)
+                for tag_id in tag_ids:
+                    query.add_post_tag(conn, post_id, tag_id)
 
-            conn.commit()
+                conn.commit()
 
-            flash('Post uploaded successfully.')
-            return redirect(url_for('profile'))
+        except Exception:
+            #remove uploaded file if posting fails
+            if os.path.exists(pathname):
+                os.remove(pathname)
+
+            raise
+
+        flash('Post uploaded successfully.')
+        return redirect(url_for('profile'))
          
     with dbi.connect() as conn:
         tags = query.get_tags(conn)
@@ -331,6 +340,14 @@ def create_post():
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
     """Displays file"""
+    uid = session.get('uid')
+
+    with dbi.connect() as conn:
+        allowed = query.can_access_image(conn, filename, uid)
+
+    if not allowed:
+        return 'Image not found', 404
+
     return send_from_directory(
         app.config['UPLOADS'], filename
     )
@@ -341,7 +358,7 @@ def edit_post(post_id):
         Allows user to edit their own post, and updates db."""
     if not session.get('logged_in'):
         flash('Please log in first.')
-        return redirect(url_for('index'))
+        return redirect(url_for('login_page'))
 
     uid = session.get('uid')
 
@@ -404,7 +421,7 @@ def delete_post(post_id):
         Allows user to delete their own post and removes it from db."""
     if not session.get('logged_in'):
             flash('Please log in first.')
-            return redirect(url_for('index'))
+            return redirect(url_for('login_page'))
     
     uid = session.get('uid')
     
@@ -441,10 +458,11 @@ def delete_post(post_id):
 
 @app.route('/unsave/<int:post_id>', methods=['POST'])
 def unsave_post(post_id):
-    """Checks that user is logged in, if not redirects. Allows user to unsave saved post and removes from their saved table and page."""
+    """Checks that user is logged in, if not redirects. 
+        Allows user to unsave saved post and removes from their saved table and page."""
     if not session.get('logged_in'):
             flash('Please log in first.')
-            return redirect(url_for('index'))
+            return redirect(url_for('login_page'))
     
     uid = session.get('uid')
     
@@ -465,8 +483,8 @@ def saved_posts():
     """Checks if user is logged in, if not redirects. Gets all post user has saved."""
     #checks if logged in
     if not session.get('logged_in'):
-        flash("Please log in first")
-        return redirect(url_for('index'))
+        flash("Please log in first.")
+        return redirect(url_for('login_page'))
     
     uid = session.get('uid')
 
@@ -483,6 +501,7 @@ def saved_posts():
 
 @app.route('/savepost/', methods = ['POST'])
 def savepost():
+    '''saves a post and marks as seen'''
     if not session.get('logged_in'):
         return jsonify({'error': 'Please log in first'}), 401
     
@@ -495,7 +514,7 @@ def savepost():
 
     with dbi.connect() as conn:
         #check if post exists and hasn't expired
-        post = query.get_valid_post(conn, postid)
+        post = query.get_valid_post(conn, postid, uid)
 
         if post is None:
             return jsonify({'error': 'Post not found or expired'}), 404
@@ -514,6 +533,7 @@ def savepost():
 
 @app.route('/rejected/', methods = ['POST'])
 def rejected():
+    '''marks a post as seen wiithout saving'''
     if not session.get('logged_in'):
         return jsonify({'error': 'Please log in first'}), 401
 
@@ -525,6 +545,12 @@ def rejected():
         return jsonify({'error': 'Missing post_id'}), 400
     
     with dbi.connect() as conn:
+        #check if user can access the post
+        post = query.get_valid_post(conn, postid, uid)
+
+        if post is None:
+            return jsonify({'error': 'Post not found or expired'}), 404
+
         already_seen = query.mark_seen(conn, uid, postid)
         conn.commit()
 
