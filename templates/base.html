@@ -1,5 +1,5 @@
 <!-- November 25, 2026
- Lula, Meleny, Polina 
+Lula, Meleny, Polina 
 base html template for web page structure-->
 
 <!doctype html>
@@ -24,7 +24,12 @@ base html template for web page structure-->
     <li><a href="{{url_for('profile')}}">Profile</a></li>
     <li><a href="{{url_for('saved_posts')}}">Saved Posts</a></li>
     <li><a href="{{url_for('create_post')}}">Create a Post</a></li>
-    <li><a href="{{url_for('logout')}}">Logout</a></li>
+    {% if session.get('logged_in') %}
+      <li><a href="{{url_for('logout')}}">Log Out</a></li>
+    {% else %}
+      <li><a href="{{url_for('logout')}}">Log In</a></li>
+    {% endif %}
+      
   </ul>
 </nav>
 {% endblock %}

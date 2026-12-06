@@ -1,4 +1,8 @@
-<!-- Lula, Meleny, Polina -->
+<!-- 
+ Lula, Meleny, Polina 
+ Main home feed for posts
+ Users can skip throught them, and save if they are logged in 
+ -->
 {% extends "base.html" %}
 
 {% block main_content %}
@@ -30,8 +34,12 @@
                 </div>
             </div>
             {% endfor %}
-            <!--Saves the post-->
-            <button type="button" id="rightBtn">Save &rarr;</button>
+
+            <!--Saves the post if users are logged in-->
+            {% if session.get('logged_in') %}
+                <button type="button" id="rightBtn">Save &rarr;</button>
+            {% endif %}
+
         </div>
         <p id="empty-msg" class="hidden">No more unseen, unexpired posts right now!</p>
     {% else %}
@@ -46,7 +54,7 @@
         const rightBtn = document.getElementById('rightBtn');
         const emptyMsg = document.getElementById('empty-msg');
         const slides = Array.from(document.querySelectorAll('.post-slide'));
-        if (!slides.length || !leftBtn || !rightBtn) return;
+        if (!slides.length || !leftBtn ) return;
         let current = 0;
 
         function showNextSlide() {
@@ -57,7 +65,7 @@
 
             if (slides.length === 0) {
                 leftBtn.classList.add('hidden');
-                rightBtn.classList.add('hidden');
+                if (rightBtn) rightBtn.classList.add('hidden');
                 if (emptyMsg) emptyMsg.classList.remove('hidden');
                 return;
             }
@@ -91,9 +99,15 @@
             }
         }
 
-        leftBtn.addEventListener('click', () => handleAction("{{ url_for('rejected') }}"));
+        if (rightBtn) {
+            leftBtn.addEventListener('click', () =>
+                handleAction("{{ url_for('rejected') }}"));
 
-        rightBtn.addEventListener('click', () => handleAction("{{ url_for('savepost') }}"));
+            rightBtn.addEventListener('click', () =>
+                handleAction("{{ url_for('savepost') }}"));
+        } else {
+            leftBtn.addEventListener('click', showNextSlide);
+        }
 
         })();
 

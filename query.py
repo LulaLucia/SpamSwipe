@@ -128,6 +128,21 @@ def get_valid_post(conn, post_id):
             for update''', [post_id])
         return curs.fetchone()
 
+def get_public_posts(conn):
+    """Retrieves public, unexpired posts for logged-out users."""
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post.post_id, post.title,
+            post.description, post.exp_date, post.file_name,
+            group_concat(tag.tag_name separator ', ') as tags
+            from post
+            left join post_tag using (post_id)
+            left join tag using (tag_id)
+            where post.public = 1
+            and (post.exp_date is null or exp_date >= curdate())
+            group by post.post_id
+            order by post.post_id desc''')
+        return curs.fetchall()
+
 
 # tag helper functions
 def create_tag(conn, new_tag):

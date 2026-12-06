@@ -52,19 +52,19 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 @app.route('/')
 def index():
-    '''create main home feed that displays unseen posts'''
-    if session.get('logged_in'):
-        uid = session.get('uid')
-
-        # get user's unseen posts
-        with dbi.connect() as conn:
+    '''create main home feed that displays unseen posts
+        depending on whether or not the user is logged in'''
+    with dbi.connect() as conn:
+        if session.get('logged_in'):
+            uid = session.get('uid')
             post = query.get_feed_posts(conn, uid)
+        else:
+            post = query.get_public_posts(conn)
 
-        return render_template('main.html', page_title='Home', 
+    return render_template('main.html', page_title='Home', 
                                username=session.get('username'), 
                                post = post)
-    else: 
-        return redirect(url_for('login_page'))
+
 
 @app.route('/about/')
 def about():
