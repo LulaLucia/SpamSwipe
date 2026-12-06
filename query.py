@@ -112,12 +112,27 @@ def update_post(conn, title, description, exp_date, public, post_id, uid):
                                                             public, post_id, uid]
                                                         )
 
+def delete_post(conn, post_id, uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''delete from post where
+            post_id = %s and uid = %s''', 
+            [post_id, uid])
+    return curs.rowcount
+
+def get_valid_post(conn, post_id):
+    '''checks whether post exists and hasn't expired'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post_id from post
+            where post_id = %s
+            and (exp_date is null or exp_date >= curdate())
+            for update''', [post_id])
+        return curs.fetchone()
+
 
 # tag helper functions
 def create_tag(conn, new_tag):
     with dbi.dict_cursor(conn) as curs:
         # create a new tag, update existing if it already does
-
         curs.execute('''INSERT INTO tag (tag_name)
         values (%s)
         on duplicate key update
@@ -187,7 +202,73 @@ def get_followed_tag_ids(conn, uid):
             where uid = %s''', [uid])
         return [row['tag_id'] for row in curs.fetchall()]
 
+
+# saving, unsaving, and seen/useen helper functions
+def unsave_post(conn, post_id, uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''delete from saved where
+                    post_id = %s and uid = %s''', [post_id, uid])
+        return curs.rowcount
+
+def get_saved_posts(conn, uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post.post_id,
+                post.title, post.uid, post.description,
+                post.exp_date, post.file_name, user.username,
+                group_concat(tag.tag_name separator ', ') as tags
+                from post 
+                inner join user on post.uid = user.uid
+                    inner join saved
+                        on post.post_id = saved.post_id
+                    left join post_tag
+                        on post.post_id = post_tag.post_id
+                    left join tag
+                        on post_tag.tag_id = tag.tag_id
+                    where saved.uid = %s
+                    group by post.post_id
+                    ''', [uid])
+        return curs.fetchall()
+
+def save_post(conn, uid, post_id):
+    '''saves a post if not already saved'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''select 1 from saved
+            where uid = %s and post_id = %s
+            for update''', [uid, post_id])
+
+        already_saved = curs.fetchone() is not None
+
+        if not already_saved:
+            curs.execute('''insert ignore into saved(uid, post_id)
+                values (%s, %s)''', [uid, post_id])
+
+        return already_saved
+
+def mark_seen(conn, uid, post_id):
+    '''marks seen posts as seen'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''select 1 from seen
+            where uid = %s and post_id = %s
+            for update''', [uid, post_id])
+
+        already_seen = curs.fetchone() is not None
+
+        if not already_seen:
+            curs.execute('''insert ignore into seen(uid, post_id)
+            values (%s, %s)''', [uid, post_id])
+
+        return already_seen
     
+
+# file helper functions
+def get_filename(conn, post_id, uid):
+    '''gets filename of a user's post'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select file_name from post
+                            where post_id = %s and uid = %s''',
+                            [post_id, uid])
+        return curs.fetchone()
+
 
 
 

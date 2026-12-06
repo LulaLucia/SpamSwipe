@@ -409,43 +409,34 @@ def delete_post(post_id):
     uid = session.get('uid')
     
     with dbi.connect() as conn:
-        with dbi.dict_cursor(conn) as curs:
+        # get filename before deleting post
+        post = query.get_filename(conn, post_id, uid)
 
-                # get filename before deleting post
-                curs.execute('''select file_name from post
-                    where post_id = %s and uid = %s''',
-                    [post_id, uid])
+        if post is None:
+            flash('Post not found.')
+            return redirect(url_for('profile'))
 
-                post = curs.fetchone()
+        # delete post from db
+        deleted = query.delete_post(conn, post_id, uid)
 
-                if post is None:
-                    flash('Post not found.')
-                    return redirect(url_for('profile'))
+        if deleted == 0:
+            flash('Post not found.')
+            return redirect(url_for('profile'))
 
-                # delete post from db
-                curs.execute('''delete from post where
-                post_id = %s and uid = %s''', 
-                [post_id, uid])
+        conn.commit()
 
-                if curs.rowcount == 0:
-                    flash('Post not found.')
-                    return redirect(url_for('profile'))
+        # delete image from uploads folder
+        if post['file_name']:
+            pathname = os.path.join(app.config['UPLOADS'],
+                                    post['file_name'])
 
-                conn.commit()
+            try:
+                os.remove(pathname)
+            except OSError:
+                app.logger.warning('Could not delete uploaded file.')
 
-                # delete image from uploads folder
-                if post['file_name']:
-                    pathname = os.path.join(app.config['UPLOADS'],
-                                            post['file_name'])
-
-                    try:
-                        os.remove(pathname)
-                    except OSError:
-                        app.logger.warning('Could not delete uploaded file.')
-
-                flash('Post deleted successfully')
-
-                return redirect(url_for('profile'))
+        flash('Post deleted successfully')
+        return redirect(url_for('profile'))
 
 
 @app.route('/unsave/<int:post_id>', methods=['POST'])
@@ -458,17 +449,14 @@ def unsave_post(post_id):
     uid = session.get('uid')
     
     with dbi.connect() as conn:
-        with dbi.dict_cursor(conn) as curs:
-    
-                curs.execute('''delete from saved where
-                post_id = %s and uid = %s''', [post_id, uid])
+        deleted = query.unsave_post(conn, post_id, uid)
+        
+        if deleted == 0:
+            flash('Post not found.')
 
-                if curs.rowcount == 0:
-                    flash('Post not found.')
-
-                else:
-                    conn.commit()
-                    flash('Post unsaved successfully!')
+        else:
+            conn.commit()
+            flash('Post unsaved successfully!')
     
         return redirect(url_for('saved_posts'))
     
@@ -481,32 +469,17 @@ def saved_posts():
         return redirect(url_for('index'))
     
     uid = session.get('uid')
-    conn = dbi.connect()
-    curs = dbi.dict_cursor(conn)
+
+    with dbi.connect() as conn:
         
-    #user info
-    curs.execute('''select username, name, org_acct, email from user where uid = %s''', [uid])
-    user = curs.fetchone()
+        #get user info
+        user = query.get_user_info(conn, uid)
     
-    #posts
-    curs.execute('''select post.post_id,
-            post.title, post.uid, post.description,
-            post.exp_date, post.file_name, user.username,
-            group_concat(tag.tag_name separator ', ') as tags
-            from post 
-            inner join user on post.uid = user.uid
-                inner join saved
-                    on post.post_id = saved.post_id
-                left join post_tag
-                    on post.post_id = post_tag.post_id
-                left join tag
-                    on post_tag.tag_id = tag.tag_id
-                where saved.uid = %s
-                group by post.post_id
-                ''', [uid])
-    savedpost = curs.fetchall()
+        #get saved posts
+        savedpost = query.get_saved_posts(conn, uid)
     
-    return render_template('saved_posts.html', page_title='Saved Posts', user = user, savedpost = savedpost)
+    return render_template('saved_posts.html', page_title='Saved Posts', 
+                           user = user, savedpost = savedpost)
 
 @app.route('/savepost/', methods = ['POST'])
 def savepost():
@@ -516,28 +489,20 @@ def savepost():
     uid = session.get('uid')
     data = request.get_json(silent=True) or {}
     postid = data.get('post_id') or request.form.get('post_id')
+
     if not postid:
         return jsonify({'error': 'Missing post_id'}), 400
 
     with dbi.connect() as conn:
-        curs = dbi.dict_cursor(conn)
-    #stops from user saving post twice, prob wont be needed in final version
-        curs.execute('''
-            SELECT post_id FROM post
-            WHERE post_id = %s AND (exp_date IS NULL OR exp_date >= CURDATE())
-            FOR UPDATE
-        ''', [postid])
-        if curs.fetchone() is None:
+        #check if post exists and hasn't expired
+        post = query.get_valid_post(conn, postid)
+
+        if post is None:
             return jsonify({'error': 'Post not found or expired'}), 404
 
-        curs.execute('''SELECT 1 FROM saved WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
-        already_saved = curs.fetchone() is not None
-        if not already_saved:
-            curs.execute('''INSERT IGNORE INTO saved(uid, post_id) VALUES (%s, %s)''', [uid, postid])
-
-        curs.execute('''SELECT 1 FROM seen WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
-        if curs.fetchone() is None:
-            curs.execute('''INSERT IGNORE INTO seen(uid, post_id) VALUES (%s, %s)''', [uid, postid])
+        #save post and marked seen
+        already_saved = query.save_post(conn, uid, postid)
+        query.mark_seen(conn, uid, postid)
 
         conn.commit()
 
@@ -555,17 +520,12 @@ def rejected():
     uid = session.get('uid')
     data = request.get_json(silent=True) or {}
     postid = data.get('post_id') or request.form.get('post_id')
+
     if not postid:
         return jsonify({'error': 'Missing post_id'}), 400
     
     with dbi.connect() as conn:
-        curs = dbi.dict_cursor(conn)
-
-        curs.execute('''SELECT 1 FROM seen WHERE uid = %s AND post_id = %s FOR UPDATE''', [uid, postid])
-        already_seen = curs.fetchone() is not None
-        if not already_seen:
-            curs.execute('''INSERT IGNORE INTO seen(uid, post_id) VALUES (%s, %s)''', [uid, postid])
-
+        already_seen = query.mark_seen(conn, uid, postid)
         conn.commit()
 
     return jsonify({
