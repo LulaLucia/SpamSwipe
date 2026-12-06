@@ -241,5 +241,18 @@ caption {
     color: #5c004b;
 }
 
+.alltags {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px 30px;
 
+    border: 3px solid #5c004b;
+    border-radius: 15px;
+    background-color: #FFEBFA;
+    padding: 20px;
+}
+
+.alltags li {
+    list-style-position: inside;
+}
 

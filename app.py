@@ -69,6 +69,33 @@ def about():
     """Displays about us page"""
     return render_template('about.html', page_title='About Us')
 
+@app.route('/followtags/', methods = ['GET','POST'])
+def followtags():
+    """Displays temp follow tags page"""
+    uid = session['uid']
+    if request.method == 'POST':
+        tag_ids = request.form.getlist('tag_id')
+
+        conn = dbi.connect()
+        curs = dbi.cursor(conn)
+
+        curs.execute('''delete from followed_tags where uid = %s''',[uid])
+        for tag in tag_ids:
+            curs.execute('''insert ignore into followed_tags values(%s,%s)''',[uid,tag])
+        conn.commit()
+        flash('Tags followed')
+        
+
+    conn = dbi.connect()
+    curs = dbi.dict_cursor(conn)
+    curs.execute('''SELECT * from tag''')
+    tags = curs.fetchall() 
+
+    curs.execute('''select tag_id from followed_tags where uid = %s''',[uid])
+    followed = [row['tag_id'] for row in curs.fetchall()]
+
+    return render_template('followtags.html', page_title='Follow Tags', tags = tags, followed = followed)
+
 @app.route('/profile/')
 def profile(): 
     """Checks if user is logged in. Gets the logged in users account information and any post they have created. Displays them on profile page."""
@@ -88,7 +115,14 @@ def profile():
     # user's posts
     post = query.get_user_posts(conn, uid)
 
-    return render_template('profile.html', page_title='Profile', user = user, post = post)
+    #get followed tags
+    curs.execute('''select tag_name
+            from tag
+            inner join followed_tags on tag.tag_id = followed_tags.tag_id
+            where uid = %s''', [uid])
+    tags = curs.fetchall()
+
+    return render_template('profile.html', page_title='Profile', user = user, post = post, tags = tags)
 
 @app.route('/signup/', methods = ["POST"])
 def signup():
@@ -273,8 +307,7 @@ def create_post():
                     tag_id = query.get_tag_id(conn, tag.strip())
 
                     if tag_id is None:
-                        flash('Please select an existing tag.')
-                        return redirect(url_for('create_post'))
+                        tag_id = query.create_tag(conn, tag.strip())
 
                     tag_ids.add(tag_id)
 
@@ -341,7 +374,6 @@ def edit_post(post_id):
                 exp_date = request.form.get('exp_date')
                 public = request.form.get('visibility') == 'public'
                 tags = request.form.getlist('tag')
-                new_tag = request.form.get('new_tag', '')
 
                 tag_ids = set()
 
@@ -351,15 +383,8 @@ def edit_post(post_id):
                         tag_id = query.get_tag_id(conn, tag.strip())
 
                         if tag_id is None:
-                            flash('Please select an existing tag.')
-                            return redirect(url_for('edit_post', post_id=post_id))
+                            tag_id = query.create_tag(conn, tag.strip())
 
-                        tag_ids.add(tag_id)
-
-                # create new tags
-                for tag in new_tag.split(','):
-                    if tag.strip():
-                        tag_id = query.create_tag(conn, tag.strip())
                         tag_ids.add(tag_id)
 
                 curs.execute('''update post
@@ -474,10 +499,21 @@ def saved_posts():
     user = curs.fetchone()
     
     #posts
-    curs.execute('''select post.post_id, title, description, exp_date, file_name from post 
-                    inner join saved 
+    curs.execute('''select post.post_id,
+            post.title, post.uid, post.description,
+            post.exp_date, post.file_name, user.username,
+            group_concat(tag.tag_name separator ', ') as tags
+            from post 
+            inner join user on post.uid = user.uid
+                inner join saved
                     on post.post_id = saved.post_id
-                    where saved.uid = %s''', [uid])
+                left join post_tag
+                    on post.post_id = post_tag.post_id
+                left join tag
+                    on post_tag.tag_id = tag.tag_id
+                where saved.uid = %s
+                group by post.post_id
+                ''', [uid])
     savedpost = curs.fetchall()
     
     return render_template('saved_posts.html', page_title='Saved Posts', user = user, savedpost = savedpost)

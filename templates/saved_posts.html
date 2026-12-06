@@ -23,6 +23,7 @@ Displays post that logged in user has saved.-->
     {% for p in savedpost %}
         <div class="post">
             <h3>{{ p.title }}</h3>
+            <p>Posted by: {{ p.username }}</p>
             <p>{{ p.description }}</p>
 
             {% if p.file_name %}
@@ -34,6 +35,9 @@ Displays post that logged in user has saved.-->
                 
             {% endif %}
             <br>
+            {% if p.tags %}
+                        <p>Tags: {{p.tags }}</p>
+                    {% endif %}
             <p>Expires on: {{ p.exp_date }}</p>
 
              <!-- form to unsave post -->

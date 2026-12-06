@@ -23,7 +23,8 @@ def get_posts(conn):
          post.description, post.exp_date, post.public,
           post.file_name, post.uid,
            group_concat(tag.tag_name separator ',') as tags
-            from post left join post_tag using (post_id)
+            from post 
+            left join post_tag using (post_id)
              left join tag using (tag_id)
               group by post.post_id;''')
         return curs.fetchall()
@@ -31,10 +32,11 @@ def get_posts(conn):
 def get_feed_posts(conn,uid):
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select post.post_id,
-            post.title, post.uid, post.description,
+            post.title, post.uid, post.description, user.username,
             post.exp_date, post.file_name,
-            group_concat(tag.tag_name separator ', ') as tags
+            group_concat(tag.tag_name separator ', ') as tags 
             from post
+            inner join user on post.uid = user.uid
             left join post_tag using (post_id)
             left join tag using (tag_id)
             where (post.exp_date IS NULL
@@ -104,6 +106,7 @@ def remove_post_tags(conn, post_id):
     with dbi.cursor(conn) as curs:
         curs.execute('''delete from post_tag
         where post_id = %s''', [post_id])
+
 
 
 

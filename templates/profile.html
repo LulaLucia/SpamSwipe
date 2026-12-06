@@ -24,6 +24,13 @@ Displays logged in user profile information and post they have created.-->
 </div>
     <div class="tags">
         <p><strong>Followed Tags: </strong></p>
+        {% if tags%}
+        <ul>
+        {%for tag in tags%}
+        <li>{{tag.tag_name}}</li>
+        {%endfor%}
+        </ul>
+        {%endif%}
     </div>
 </div>
 
