@@ -20,27 +20,25 @@ Allows user to fill out a form to edit post they have created.-->
       name="description" value ="{{ post.description or '' }}">
       <br>
 
-      <!-- edit tags -->
-       {% for tag in post_tags %}
-       <input type="text" name="tag"
-       list="existing_tags" value="{{ tag.tag_name }}">
-       {% endfor %}
+    <!-- edit tags -->
+    {% for i in range(3) %}
+      <label for="tag{{ i }}">Tag {{ i + 1 }}:</label>
+      <input type="text" id="tag{{ i }}" name="tag"
+           list="existing_tags"
+           value="{{ post_tags[i].tag_name if i < post_tags|length else '' }}">
+    {% endfor %}
 
-       <input type="text" name="tag" list="existing_tags">
+    <datalist id="existing_tags">
+      {% for tag in tags %}
+        <option value="{{ tag.tag_name }}">
+      {% endfor %}
+    </datalist>
 
-       <datalist id="existing_tags">
-          {% for tag in tags %}
-            <option value="{{ tag.tag_name }}">
-          {% endfor %}
-       </datalist>
 
-       <label for="new_tag">Create New Tags:</label>
-       <input type="text" id="new_tag" name="new_tag">
-
+      <br>
       <label for="exp_date">Edit Expiry Date:</label>
-      <!-- change to date type in table? -->
       <input type="date" id="exp_date" name="exp_date" 
-      min="2026-10-11" value="{{ post.exp_date }}"
+      min="{{ today }}" value="{{ post.exp_date }}"
       required />
       <br>
 
@@ -57,11 +55,6 @@ Allows user to fill out a form to edit post they have created.-->
      <br>
 
      <br><br>
-
-     <!-- 
-     <label for="picfile">Edit File:</label>
-    <input type="file" name="file_name" accept="image/*" required></label>
-     -->
     
   <button type="submit">Submit Changes</button>
 

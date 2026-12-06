@@ -11,7 +11,7 @@ Displays logged in user profile information and post they have created.-->
 <!--displays logged in user account information and followed tags-->
 <div class="leftside">
 <div class="userinfo">
-    <h2>{{ user.name }}</h2>
+    <h2>{{ user.name }} </h2>
     <p><strong>Username:</strong> {{ user.username }}</p>
     <p><strong>Email:</strong> {{ user.email }}</p>
     <p><strong>Account Type:</strong>
@@ -23,12 +23,14 @@ Displays logged in user profile information and post they have created.-->
     </p>
 </div>
     <div class="tags">
-        {% if followed_tags %}
-            {% for tag in followed_tags %}
-                <p><strong>Followed Tags: {{ tag.tag_name }}</strong></p>
-            {% endfor %}
-
-        {% endif %}
+        <p><strong>Followed Tags: </strong></p>
+        {% if tags%}
+            <ul>
+                {%for tag in tags%}
+                    <li>{{tag.tag_name}}</li>
+                {%endfor%}
+            </ul>
+        {%endif%}
     </div>
 </div>
 

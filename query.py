@@ -7,6 +7,37 @@ from flask import (Flask, render_template, make_response, url_for, request,
                    redirect, flash, session, send_from_directory, jsonify)
 from werkzeug.utils import secure_filename
 
+
+# account/profile helper functions
+def create_user(conn, username, name, hashed, email, org):
+    with dbi.cursor(conn) as curs:
+        curs.execute('''insert into user
+            (uid, username, name, password, email, org_acct)
+            values (NULL, %s, %s, %s, %s, %s)''',
+            [username, name, hashed, email, org])
+        return curs.lastrowid
+
+def get_login_info(conn, username):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select uid, password
+            from user
+            where username = %s''', [username])
+        return curs.fetchone()
+
+def update_password(conn, uid, newhash):
+    with dbi.cursor(conn) as curs:
+        curs.execute('''update user
+            set password = %s
+            where uid = %s''', [newhash, uid])
+
+def get_user_info(conn, uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select username, name, org_acct, 
+            email from user where uid = %s''', [uid])
+        user = curs.fetchone()
+    return user
+
+
 # post helper functions
 def create_post(conn, title, description, exp_date, public, file_name, uid): 
     ''' insert new post information into database '''
@@ -18,13 +49,24 @@ def create_post(conn, title, description, exp_date, public, file_name, uid):
         post_id = curs.lastrowid
     return post_id
 
+def get_post(conn, post_id, uid):
+    '''get a user's specific post'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post_id, uid, title, description,
+                            exp_date, public, file_name
+                            from post 
+                            where post_id = %s and uid = %s''',
+                            [post_id, uid])
+        return curs.fetchone()
+
 def get_posts(conn):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id, post.title,
          post.description, post.exp_date, post.public,
           post.file_name, post.uid,
            group_concat(tag.tag_name separator ',') as tags
-            from post left join post_tag using (post_id)
+            from post 
+            left join post_tag using (post_id)
              left join tag using (tag_id)
               group by post.post_id;''')
         return curs.fetchall()
@@ -45,10 +87,11 @@ def get_user_posts(conn, uid):
 def get_feed_posts(conn,uid):
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select post.post_id,
-            post.title, post.description,
+            post.title, post.uid, post.description, user.username,
             post.exp_date, post.file_name,
-            group_concat(tag.tag_name separator ', ') as tags
+            group_concat(tag.tag_name separator ', ') as tags 
             from post
+            inner join user on post.uid = user.uid
             left join post_tag using (post_id)
             left join tag using (tag_id)
             where (post.exp_date IS NULL
@@ -59,6 +102,16 @@ def get_feed_posts(conn,uid):
             group by post.post_id
             order by post.post_id desc''', [uid])
         return curs.fetchall()
+
+def update_post(conn, title, description, exp_date, public, post_id, uid):
+     with dbi.dict_cursor(conn) as curs:
+        curs.execute('''update post
+                    set title = %s, description = %s, 
+                    exp_date = %s, public = %s
+                    where post_id = %s and uid = %s''', [title, description, exp_date,
+                                                            public, post_id, uid]
+                                                        )
+
 
 # tag helper functions
 def create_tag(conn, new_tag):
@@ -116,6 +169,26 @@ def get_followed_tags(conn, uid):
 
         
         return curs.fetchall()
+
+def remove_followed_tags(conn, uid):
+        with dbi.cursor(conn) as curs:
+            curs.execute('''delete from followed_tags where uid = %s''',[uid])
+
+def add_followed_tag(conn, uid, tag_id):
+    with dbi.cursor(conn) as curs:
+        curs.execute('''insert ignore into followed_tags
+            (uid, tag_id)
+            values (%s, %s)''', [uid, tag_id])
+
+def get_followed_tag_ids(conn, uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select tag_id
+            from followed_tags
+            where uid = %s''', [uid])
+        return [row['tag_id'] for row in curs.fetchall()]
+
+    
+
 
 
 

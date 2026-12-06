@@ -11,7 +11,7 @@ from flask import (Flask, render_template, make_response, url_for, request,
 from werkzeug.utils import secure_filename
 
 from passlib.context import CryptContext
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from pymysql import IntegrityError
 
 import secrets
@@ -52,9 +52,11 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 @app.route('/')
 def index():
+    '''create main home feed that displays unseen posts'''
     if session.get('logged_in'):
         uid = session.get('uid')
 
+        # get user's unseen posts
         with dbi.connect() as conn:
             post = query.get_feed_posts(conn, uid)
 
@@ -69,33 +71,60 @@ def about():
     """Displays about us page"""
     return render_template('about.html', page_title='About Us')
 
+@app.route('/followtags/', methods = ['GET','POST'])
+def followtags():
+    """Displays temp follow tags page"""
+    if not session.get('logged_in'):
+        return redirect(url_for('login_page'))
+    uid = session['uid']
+
+    with dbi.connect() as conn:
+        if request.method == 'POST':
+            tag_ids = request.form.getlist('tag_id')
+
+            query.remove_followed_tags(conn,uid)
+
+            for tag_id in tag_ids:
+                query.add_followed_tag(conn, uid, tag_id) 
+
+            conn.commit()
+            flash('Tags followed')
+
+        tags = query.get_tags(conn)
+        followed = query.get_followed_tag_ids(conn, uid)
+
+    return render_template('followtags.html', page_title='Follow Tags', tags = tags, followed = followed)
+
 @app.route('/profile/')
 def profile(): 
-    """Checks if user is logged in. Gets the logged in users account information and any post they have created. Displays them on profile page."""
-    #checks if logged in
+    """Checks if user is logged in. 
+        Gets the logged in users account information and any post they have created. 
+        Displays them on profile page."""
     if not session.get('logged_in'):
        flash("Please log in first")
        return redirect(url_for('index'))
 
     uid = session.get('uid')
-    conn = dbi.connect()
-    curs = dbi.dict_cursor(conn)
+
+    with dbi.connect() as conn:
     
-    #user info
-    curs.execute('''select username, name, org_acct, email from user where uid = %s''', [uid])
-    user = curs.fetchone()
+        #user info
+        user = query.get_user_info(conn, uid)
 
-    # user's posts
-    post = query.get_user_posts(conn, uid)
+        # get user's posts and followed tags
+        post = query.get_user_posts(conn, uid)
 
-    followed_tags = query.get_followed_tags(conn, uid)
+        tags = query.get_followed_tags(conn, uid)
 
-    return render_template('profile.html', page_title='Profile', user = user, post = post, followed_tags = followed_tags)
+    return render_template('profile.html', page_title='Profile', user = user, post = post, tags = tags)
 
 @app.route('/signup/', methods = ["POST"])
 def signup():
-    """Retrieves form form information where user created account. Ensures all values are correct, and that username is not already in db,
-    if so returns to login page to try again. If all information is valid, inserts into db, creates session, and redirects to home page"""
+    """Retrieves form form information where user created account. 
+        Ensures all values are correct, and that username is not already in db,
+        if so returns to login page to try again. 
+        If all information is valid:
+        inserts into db, creates session, and redirects to home page"""
     username = request.form.get("username").strip()
     password1 = request.form.get("password1")
     password2 = request.form.get("password2")
@@ -135,30 +164,29 @@ def signup():
     print(hashed)
 
     with dbi.connect() as conn:
-        with dbi.cursor(conn) as curs:
-
-            try:
-                curs.execute('''INSERT INTO user(uid, username, name, password, email, org_acct) VALUES(NULL, %s, %s, %s, %s, %s)''', [username, name, hashed, email, org])
-                conn.commit()
-                uid = curs.lastrowid
-            except IntegrityError as err:
-                flash('That username is taken: {}'.format(repr(err)))
-                print("redirecting 7 from signup dbi")
-                return redirect(url_for('login_page'))
+        try:
+            uid = query.create_user(conn, username, name, hashed, email, org)
+            conn.commit()
+    
+        except IntegrityError as err:
+            conn.rollback()
+            flash('That username is taken: {}'.format(repr(err)))
+            print("redirecting 7 from signup dbi")
+            return redirect(url_for('login_page'))
             
-            session['username'] = username
-            session['uid'] = uid
-            session['logged_in'] = True
+        session['username'] = username
+        session['uid'] = uid
+        session['logged_in'] = True
 
-            resp = make_response(redirect(url_for('index')))
-            resp.set_cookie('logged_in', "True", expires = datetime.now()+timedelta(days=30))
-            return resp
+        resp = make_response(redirect(url_for('index')))
+        resp.set_cookie('logged_in', "True", expires = datetime.now()+timedelta(days=30))
+        return resp
 
 @app.route('/login/', methods = ["POST"])
 def login():
     """Gets values from form and checks if user exists in the db, if information is not correct redirects to try again or sign up. 
     If information is correct, creates session."""
-    username = request.form.get("username").strip()
+    username = request.form.get("username", "").strip()
     password = request.form.get("password")
 
     if not username or not password:
@@ -167,37 +195,36 @@ def login():
         return redirect(url_for('login_page'))
     
     with dbi.connect() as conn:
-        with dbi.cursor(conn) as curs:
-            curs.execute('''SELECT uid, password FROM user WHERE username = %s''', [username])
-            row = curs.fetchone()
+        row = query.get_login_info(conn, username)
                 
-            if row is None:
-                flash('Login incorrect. Try again or sign up.')
-                return redirect(url_for('index'))
+        if row is None:
+            flash('Login incorrect. Try again or sign up.')
+            return redirect(url_for('login_page'))
 
-            stored = row[1]
-            okay, newhash = pwd_context.verify_and_update(password, stored)
+        stored = row['password']
+        okay, newhash = pwd_context.verify_and_update(password, stored)
 
-            if okay:
-                print("They matched!")
-                flash("Successfuly logged in as " +username)
-                session['username'] = username
-                session['uid'] = row[0]
-                session['logged_in'] = True
-                print("session after: ", session)
-                return redirect(url_for('index'))
+        if okay:
+            if newhash is not None:
+                query.update_password(conn, row['uid'], newhash)
+                conn.commit() 
 
-                if newhash is not None:
-                    curs.execute('''update user set password = %s where uid = %s''', [newhash, row['uid']])
-                    conn.commit()
-                resp = make_response(redirect(url_for('index')))
-                resp.set_cookie('logged_in', "True", expires=datetime.now() + timedelta(days=30))
-                return resp
+            print("They matched!")
+            flash("Successfuly logged in as " + username)
+            session['username'] = username
+            session['uid'] = row['uid']
+            session['logged_in'] = True
+            print("session after: ", session)
 
-            else:
-                flash("Login incorrect. Try again or register")
-                print("redirecting 9 from login")
-                return redirect(url_for('login_page'))
+
+            resp = make_response(redirect(url_for('index')))
+            resp.set_cookie('logged_in', "True", expires=datetime.now() + timedelta(days=30))
+            return resp
+
+        else:
+            flash("Login incorrect. Try again or register")
+            print("redirecting 9 from login")
+            return redirect(url_for('login_page'))
 
 @app.route('/login_page/')
 def login_page():
@@ -233,14 +260,17 @@ def create_post():
          title = request.form.get('title')
          description = request.form.get('description')
          tags = request.form.getlist('tag')
-         new_tag = request.form.get('new_tag', '')
          exp_date = request.form.get('exp_date')
          public = request.form.get('visibility') == 'public'
+
+         if not exp_date or exp_date < date.today().isoformat():
+             flash('Expiration date must be today or later.')
+             return redirect(url_for('create_post'))
 
          uid = session.get('uid')
 
          if uid is None:
-             return redirect(url_for('login'))
+             return redirect(url_for('login_page'))
 
         # get uploaded file
          f = request.files.get('file_name')
@@ -275,14 +305,8 @@ def create_post():
                     tag_id = query.get_tag_id(conn, tag.strip())
 
                     if tag_id is None:
-                        flash('Please select an existing tag.')
-                        return redirect(url_for('create_post'))
+                        tag_id = query.create_tag(conn, tag.strip())
 
-                    tag_ids.add(tag_id)
-
-            for tag in new_tag.split(','):
-                if tag.strip():
-                    tag_id = query.create_tag(conn, tag.strip())
                     tag_ids.add(tag_id)
 
             post_id = query.create_post(conn, title, description, exp_date,
@@ -301,7 +325,8 @@ def create_post():
 
     return render_template('create_post.html', 
                            page_title = 'Create a Post',
-                           tags=tags)
+                           tags=tags,
+                           today=date.today().isoformat())
     
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
@@ -312,7 +337,8 @@ def uploaded_file(filename):
 
 @app.route('/edit/<int:post_id>', methods = ['GET', 'POST'])
 def edit_post(post_id):
-    """Checks if user is logged in, if not redirects. Allows user to edit their own post, and updates db."""
+    """Checks if user is logged in, if not redirects. 
+        Allows user to edit their own post, and updates db."""
     if not session.get('logged_in'):
         flash('Please log in first.')
         return redirect(url_for('index'))
@@ -320,75 +346,62 @@ def edit_post(post_id):
     uid = session.get('uid')
 
     with dbi.connect() as conn:
-        with dbi.dict_cursor(conn) as curs:
+        post = query.get_post(conn, post_id, uid)
 
-            curs.execute('''select post_id, uid, title, description,
-                            exp_date, public, file_name
-                            from post 
-                            where post_id = %s and uid = %s''',
-                            [post_id, uid])
+        if post is None:
+            flash('Post not found.')
+            return redirect(url_for('profile'))
 
-            post = curs.fetchone()
+        tags = query.get_tags(conn)
+        post_tags = query.get_post_tags(conn, post_id)
 
-            if post is None:
-                flash('Post not found.')
-                return redirect(url_for('profile'))
+        if request.method == 'POST':
+            title = request.form.get('title')
+            description = request.form.get('description')
+            exp_date = request.form.get('exp_date')
+            public = request.form.get('visibility') == 'public'
+            selected_tags = request.form.getlist('tag')
 
-            tags = query.get_tags(conn)
-            post_tags = query.get_post_tags(conn, post_id)
+            if not exp_date or exp_date < date.today().isoformat():
+                flash('Expiration date must be today or later.')
+                return redirect(url_for('edit_post', post_id=post_id))
 
-            if request.method == 'POST':
-                title = request.form.get('title')
-                description = request.form.get('description')
-                exp_date = request.form.get('exp_date')
-                public = request.form.get('visibility') == 'public'
-                tags = request.form.getlist('tag')
-                new_tag = request.form.get('new_tag', '')
+            tag_ids = set()
 
-                tag_ids = set()
+            # get ids of selected existing tags
+            for tag in selected_tags:
+                if tag.strip():
+                    tag_id = query.get_tag_id(conn, tag.strip())
 
-                # get ids of selected existing tags
-                for tag in tags:
-                    if tag.strip():
-                        tag_id = query.get_tag_id(conn, tag.strip())
-
-                        if tag_id is None:
-                            flash('Please select an existing tag.')
-                            return redirect(url_for('edit_post', post_id=post_id))
-
-                        tag_ids.add(tag_id)
-
-                # create new tags
-                for tag in new_tag.split(','):
-                    if tag.strip():
+                    if tag_id is None:
                         tag_id = query.create_tag(conn, tag.strip())
-                        tag_ids.add(tag_id)
 
-                curs.execute('''update post
-                set title = %s, description = %s, 
-                exp_date = %s, public = %s
-                where post_id = %s and uid = %s''', [title, description, exp_date,
-                                                        public, post_id, uid]
-                                                    )
+                    tag_ids.add(tag_id)
 
-                # remove previous tag associations in db
-                query.remove_post_tags(conn, post_id)
+            # update post
+            query.update_post(conn, title, description, exp_date, public, post_id, uid)
 
-                # insert updated tag associations in db
-                for tag_id in tag_ids:
-                    query.add_post_tag(conn, post_id, tag_id)
+            # remove previous tag associations in db
+            query.remove_post_tags(conn, post_id)
 
-                conn.commit()
+            # insert updated tag associations in db
+            for tag_id in tag_ids:
+                query.add_post_tag(conn, post_id, tag_id)
 
-                flash('Post updated successfully!')
-                return redirect(url_for('profile'))
+            conn.commit()
 
-    return render_template('edit_post.html', page_title='Edit Post', post=post, tags=tags, post_tags=post_tags)
+            flash('Post updated successfully!')
+            return redirect(url_for('profile'))
+
+    return render_template('edit_post.html', page_title='Edit Post', 
+                           post=post, tags=tags, post_tags=post_tags,
+                           today=date.today().isoformat())
 
 
 @app.route('/delete/<int:post_id>', methods=['POST'])
 def delete_post(post_id):
-    """Checks that user is logged in, if not redirects. Allows user to delete their own post and removes it from db."""
+    """Checks that user is logged in, if not redirects. 
+        Allows user to delete their own post and removes it from db."""
     if not session.get('logged_in'):
             flash('Please log in first.')
             return redirect(url_for('index'))
@@ -476,10 +489,21 @@ def saved_posts():
     user = curs.fetchone()
     
     #posts
-    curs.execute('''select post.post_id, title, description, exp_date, file_name from post 
-                    inner join saved 
+    curs.execute('''select post.post_id,
+            post.title, post.uid, post.description,
+            post.exp_date, post.file_name, user.username,
+            group_concat(tag.tag_name separator ', ') as tags
+            from post 
+            inner join user on post.uid = user.uid
+                inner join saved
                     on post.post_id = saved.post_id
-                    where saved.uid = %s''', [uid])
+                left join post_tag
+                    on post.post_id = post_tag.post_id
+                left join tag
+                    on post_tag.tag_id = tag.tag_id
+                where saved.uid = %s
+                group by post.post_id
+                ''', [uid])
     savedpost = curs.fetchall()
     
     return render_template('saved_posts.html', page_title='Saved Posts', user = user, savedpost = savedpost)

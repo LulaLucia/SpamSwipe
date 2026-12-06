@@ -1,0 +1,18 @@
+<!-- dec 6, 2026
+ Lula, Meleny, Polina 
+ temp follow tags page-->
+ {% extends "base.html" %}
+
+{% block main_content %}
+
+<h1> Tags</h1>
+<form method="POST">
+<ul class = "alltags">
+    {% for tag in tags %}
+    <label>
+    <input type="checkbox" name="tag_id" value="{{tag.tag_id}}" {% if tag.tag_id in followed %}checked{% endif %}>{{ tag.tag_name }}</label>
+    {% endfor %}
+    </ul>
+    <button type="submit">Follow Tags</button>
+</form>
+{% endblock %}
