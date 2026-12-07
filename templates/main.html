@@ -18,7 +18,7 @@
             {% for p in post %}
             <div class="post-slide {% if not loop.first %}hidden{% endif %}" data-post-id="{{ p.post_id }}">
                 <div class="indpost">
-                    <h3>{{ p.title }}</h3>
+                    <h2>{{ p.title }}</h2>
                     <p>Posted by: {{ p.username }}</p>
                     <p>{{ p.description }}</p>
                     {% if p.file_name %}
