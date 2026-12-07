@@ -3,6 +3,7 @@
  Main home feed for posts
  Users can skip throught them, and save if they are logged in 
  -->
+ 
 {% extends "base.html" %}
 
 {% block main_content %}
@@ -20,10 +21,14 @@
                 <div class="indpost">
                     <h2>{{ p.title }}</h2>
                     <p>Posted by: {{ p.username }}</p>
-                    <p>{{ p.description }}</p>
+    
                     {% if p.file_name %}
                     <img src="{{ url_for('uploaded_file', filename=p.file_name) }}"
                         alt="{{ p.title }}">
+                    {% endif %}
+
+                    {% if p.description and p.description.strip() %}
+                        <p class="description">{{ p.description }}</p>
                     {% endif %}
                     
                     {% if p.tags %}

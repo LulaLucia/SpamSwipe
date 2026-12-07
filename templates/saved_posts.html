@@ -23,17 +23,19 @@ Displays post that logged in user has saved.-->
         <div class="post">
             <h2>{{ p.title }}</h2>
             <p>Posted by: {{ p.username }}</p>
-            <p>{{ p.description }}</p>
 
             {% if p.file_name %}
                 <img src="{{ url_for('uploaded_file', filename = p.file_name) }}"
                 alt="{{ p.title }}">
                 <a href="{{ url_for('uploaded_file', filename=p.file_name) }}"
                 target="_blank">
-                Open image</a>
-                
+                Open image</a>  
             {% endif %}
-            <br>
+
+            {% if p.description and p.description.strip() %}
+                <p class="description">{{ p.description }}</p>
+            {% endif %}
+
             {% if p.tags %}
                         <p>Tags: {{p.tags }}</p>
                     {% endif %}

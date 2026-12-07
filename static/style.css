@@ -163,6 +163,10 @@ caption {
     margin: 20px;
 }
 
+.postsection .postgrid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
 .post {
     border: 3px solid #5c004b;
     border-radius: 15px;
@@ -255,4 +259,17 @@ caption {
 .alltags li {
     list-style-position: inside;
 }
+
+.post .description,
+.indpost .description {
+    border: 1px solid #5c004b;
+    border-radius: 10px;
+    background-color: #FAF9F6;
+    padding: 20px;
+    margin: 20px;
+    text-align: left;
+    overflow-wrap: break-word;
+}
+
+
 

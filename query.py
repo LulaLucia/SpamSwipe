@@ -119,14 +119,13 @@ def delete_post(conn, post_id, uid):
             [post_id, uid])
     return curs.rowcount
 
-def get_valid_post(conn, post_id, uid):
+def get_valid_post(conn, post_id):
     '''checks whether post exists and hasn't expired'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post_id from post
             where post_id = %s
-            and exp_date >= curdate()
-            and (public = 1 or uid = %s)
-            for update''', [post_id, uid])
+            and (exp_date is null or exp_date >= curdate())
+            for update''', [post_id])
         return curs.fetchone()
 
 def get_public_posts(conn):
@@ -134,8 +133,10 @@ def get_public_posts(conn):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id, post.title,
             post.description, post.exp_date, post.file_name,
+            user.username,
             group_concat(tag.tag_name separator ', ') as tags
             from post
+            join user on post.uid = user.uid
             left join post_tag using (post_id)
             left join tag using (tag_id)
             where post.public = 1

@@ -514,7 +514,7 @@ def savepost():
 
     with dbi.connect() as conn:
         #check if post exists and hasn't expired
-        post = query.get_valid_post(conn, postid, uid)
+        post = query.get_valid_post(conn, postid)
 
         if post is None:
             return jsonify({'error': 'Post not found or expired'}), 404
@@ -546,7 +546,7 @@ def rejected():
     
     with dbi.connect() as conn:
         #check if user can access the post
-        post = query.get_valid_post(conn, postid, uid)
+        post = query.get_valid_post(conn, postid)
 
         if post is None:
             return jsonify({'error': 'Post not found or expired'}), 404

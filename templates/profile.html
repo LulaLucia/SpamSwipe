@@ -43,7 +43,6 @@ Displays logged in user profile information and post they have created.-->
     {% for p in post %}
         <div class="post">
             <h3>{{ p.title }}</h3>
-            <p>{{ p.description }}</p>
 
             {% if p.file_name %}
                 <img src="{{ url_for('uploaded_file', filename = p.file_name) }}"
@@ -51,6 +50,10 @@ Displays logged in user profile information and post they have created.-->
                 <a href="{{ url_for('uploaded_file', filename=p.file_name) }}"
                 target="_blank">
                 Open image</a>
+            {% endif %}
+
+            {% if p.description and p.description.strip() %}
+                <p class="description">{{ p.description }}</p>
             {% endif %}
 
             {% if p.tags %}
