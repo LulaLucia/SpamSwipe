@@ -19,32 +19,12 @@ Create post page where logged in user is able to fill out a form to create a new
       <input type="text" id="description" name="description" >
       <br><br>
 
-      <label for="tags">Add Tags:</label>
-      <br>
-
-      <label for="tag1">Tag 1:</label>
-      <input type="text" name="tag" list="existing_tags">
-
-      <label for="tag2">Tag 2:</label>
-      <input type="text" name="tag" list="existing_tags">
-
-      <label for="tag3">Tag 3:</label>
-      <input type="text" name="tag" list="existing_tags">
-
-      <datalist id="existing_tags">
-        {% for tag in tags %}
-          <option value="{{ tag.tag_name }}">
-        {% endfor %}
-      </datalist>
-
-      <br><br>
-
       <label for="exp_date">Expiry Date:</label>
       <br>
       <input type="date" id="exp_date" name="exp_date" min="{{ today }}" required />
       <br><br>
 
-      <label for="visibility">Visibility</label>
+      <label for="visibility">Visibility:</label>
       <br>
       <select name="visibility" id="visibility" required>
         <option value="" disabled selected>Pick One</option>
@@ -53,11 +33,32 @@ Create post page where logged in user is able to fill out a form to create a new
      </select>
      <br><br>
 
-    <label for="picfile">Upload Your Spam File</label>
+    <label for="file">Upload Your Spam File:</label>
     <br>
-    <input type="file" name="file_name" accept="image/*" required></label>
-    <br><br><br>
-    
+    <input type="file" id="file" name="file_name" 
+      accept="image/*" required>
+    <br><br>
+
+      <fieldset>
+        <legend>Add Tags:</legend>
+
+          <label for="tag1">Tag 1:</label>
+          <input type="text" id="tag1" name="tag" list="existing_tags">
+
+          <label for="tag2">Tag 2:</label>
+          <input type="text" id="tag2" name="tag" list="existing_tags">
+
+          <label for="tag3">Tag 3:</label>
+          <input type="text" id="tag3" name="tag" list="existing_tags">
+
+        <datalist id="existing_tags">
+          {% for tag in tags %}
+            <option value="{{ tag.tag_name }}">
+          {% endfor %}
+        </datalist>
+      </fieldset>
+  
+  <br><br>  
   <button type="submit">Upload post</button>
 
 </form>

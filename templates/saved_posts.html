@@ -2,7 +2,6 @@
  Lula, Meleny, Polina 
 Displays post that logged in user has saved.-->
 
-<!--code will be similar to that of profile-->
 {% extends "base.html" %}
 
 {% block main_content %}
@@ -10,7 +9,7 @@ Displays post that logged in user has saved.-->
 
 
 <h1>Saved Posts</h1>
-<table>
+
   <!--<form>
     <label for="date">Filter by Date:</label>
       <input type="date" id="date" name="date" min="2026-10-11" required />
@@ -22,7 +21,7 @@ Displays post that logged in user has saved.-->
 <div class="postgrid">
     {% for p in savedpost %}
         <div class="post">
-            <h3>{{ p.title }}</h3>
+            <h2>{{ p.title }}</h2>
             <p>Posted by: {{ p.username }}</p>
             <p>{{ p.description }}</p>
 
