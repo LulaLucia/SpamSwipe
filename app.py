@@ -57,8 +57,11 @@ def index():
     with dbi.connect() as conn:
         if session.get('logged_in'):
             uid = session.get('uid')
+            # display public and private feed posts
+            # if user is logged in
             post = query.get_feed_posts(conn, uid)
         else:
+            # display public posts if logged out
             post = query.get_public_posts(conn)
 
     return render_template('main.html', page_title='Home', 
@@ -73,7 +76,8 @@ def about():
 
 @app.route('/followtags/', methods = ['GET','POST'])
 def followtags():
-    """Displays temp follow tags page"""
+    """Displays follow tags page 
+        with form to select/deselect tags to follow"""
     if not session.get('logged_in'):
         flash('Please log in first.')
         return redirect(url_for('login_page'))
@@ -83,14 +87,17 @@ def followtags():
         if request.method == 'POST':
             tag_ids = request.form.getlist('tag_id')
 
+            # reset tag follows
             query.remove_followed_tags(conn,uid)
 
+            # follow all selected tags
             for tag_id in tag_ids:
                 query.add_followed_tag(conn, uid, tag_id) 
 
             conn.commit()
             flash('Tags followed')
 
+        # return the tag information for the followed tags
         tags = query.get_tags(conn)
         followed = query.get_followed_tag_ids(conn, uid)
 
@@ -109,12 +116,13 @@ def profile():
 
     with dbi.connect() as conn:
     
-        #user info
+        # user info
         user = query.get_user_info(conn, uid)
 
         # get user's posts and followed tags
         post = query.get_user_posts(conn, uid)
 
+        # get the tags the user follows
         tags = query.get_followed_tags(conn, uid)
 
     return render_template('profile.html', page_title='Profile', user = user, post = post, tags = tags)
@@ -131,44 +139,52 @@ def signup():
     password2 = request.form.get("password2")
     name = request.form.get("name").strip()
     email = request.form.get("email").strip()
+    # establish whether or not it as an org account
     if request.form.get('org'):
         org = 1
     else:
         org = 0
 
+    # make sure there is an input for username
     if username == '':
         flash('username is required')
         print("redirecting 2 from signup")
         return redirect(url_for('login_page'))
-
+   
+    # make sure there is an input for password
     if password1 == '':
         flash('password is required')
         print("redirecting 3 from signup")
         return redirect(url_for('login_page'))
 
+    # make sure user is signing up with a proper wellesley email
     if not email.lower().endswith('@wellesley.edu'):
         flash('student email is required')
         print("redirecting 4 from signup")
         return redirect(url_for('login_page'))
 
+    # make sure there is an input for name
     if name == '':
         flash('name is required')
         print("redirecting 5 from signup")
         return redirect(url_for('login_page'))
 
+    # check if both passwords match
     if password1 != password2:
         flash("passwords do not match")
         print("redirecting 6 from signup")
         return redirect(url_for("login_page"))
-    
+
     hashed = pwd_context.hash(password1)
 
     with dbi.connect() as conn:
         try:
+            # create a user account
             uid = query.create_user(conn, username, name, hashed, email, org)
             conn.commit()
     
         except IntegrityError as err:
+            # rollback if username is taken
             conn.rollback()
             flash('That username is taken: {}'.format(repr(err)))
             print("redirecting 7 from signup dbi")
@@ -178,13 +194,15 @@ def signup():
         session['uid'] = uid
         session['logged_in'] = True
 
+        # set cookie
         resp = make_response(redirect(url_for('index')))
         resp.set_cookie('logged_in', "True", expires = datetime.now()+timedelta(days=30))
         return resp
 
 @app.route('/login/', methods = ["POST"])
 def login():
-    """Gets values from form and checks if user exists in the db, if information is not correct redirects to try again or sign up. 
+    """Gets values from form and checks if user exists in the db, 
+    if information is not correct redirects to try again or sign up. 
     If information is correct, creates session."""
     username = request.form.get("username", "").strip()
     password = request.form.get("password")
@@ -310,10 +328,11 @@ def create_post():
                         tag_id = query.create_tag(conn, tag)
                         tag_ids.add (tag_id)
 
+                # create post without tags
                 post_id = query.create_post(conn, title, description, 
                                             exp_date, public, 
                                             file_name, uid)
-
+                # add tags to post
                 for tag_id in tag_ids:
                     query.add_post_tag(conn, post_id, tag_id)
 
@@ -343,11 +362,13 @@ def uploaded_file(filename):
     uid = session.get('uid')
 
     with dbi.connect() as conn:
+        # checks if user can access an image (public/private)
         allowed = query.can_access_image(conn, filename, uid)
 
     if not allowed:
         return 'Image not found', 404
 
+    # return file
     return send_from_directory(
         app.config['UPLOADS'], filename
     )
@@ -363,22 +384,26 @@ def edit_post(post_id):
     uid = session.get('uid')
 
     with dbi.connect() as conn:
+        # check if post exists, get post info
         post = query.get_post(conn, post_id, uid)
 
         if post is None:
             flash('Post not found.')
             return redirect(url_for('profile'))
 
+        # get tag info if post exists
         tags = query.get_tags(conn)
         post_tags = query.get_post_tags(conn, post_id)
 
         if request.method == 'POST':
+            # fetch updated information
             title = request.form.get('title')
             description = request.form.get('description')
             exp_date = request.form.get('exp_date')
             public = request.form.get('visibility') == 'public'
             selected_tags = request.form.getlist('tag')
 
+            # check if new date is valid
             if not exp_date or exp_date < date.today().isoformat():
                 flash('Expiration date must be today or later.')
                 return redirect(url_for('edit_post', post_id=post_id))
@@ -465,7 +490,8 @@ def unsave_post(post_id):
             return redirect(url_for('login_page'))
     
     uid = session.get('uid')
-    
+
+    # unsave post if exists and is saved
     with dbi.connect() as conn:
         deleted = query.unsave_post(conn, post_id, uid)
         
@@ -533,7 +559,7 @@ def savepost():
 
 @app.route('/rejected/', methods = ['POST'])
 def rejected():
-    '''marks a post as seen wiithout saving'''
+    '''marks a post as seen without saving'''
     if not session.get('logged_in'):
         return jsonify({'error': 'Please log in first'}), 401
 
