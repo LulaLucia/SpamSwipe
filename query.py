@@ -8,8 +8,11 @@ from flask import (Flask, render_template, make_response, url_for, request,
 from werkzeug.utils import secure_filename
 
 
+# ==============================================================================
 # account/profile helper functions
+# ==============================================================================
 def create_user(conn, username, name, hashed, email, org):
+    '''insert a new user's account information into db'''
     with dbi.cursor(conn) as curs:
         curs.execute('''insert into user
             (uid, username, name, password, email, org_acct)
@@ -18,6 +21,7 @@ def create_user(conn, username, name, hashed, email, org):
         return curs.lastrowid
 
 def get_login_info(conn, username):
+    '''gets uid, password for a user from db'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select uid, password
             from user
@@ -25,12 +29,14 @@ def get_login_info(conn, username):
         return curs.fetchone()
 
 def update_password(conn, uid, newhash):
+    '''updates a user's password'''
     with dbi.cursor(conn) as curs:
         curs.execute('''update user
             set password = %s
             where uid = %s''', [newhash, uid])
 
 def get_user_info(conn, uid):
+    '''selects a user's information from the db'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select username, name, org_acct, 
             email from user where uid = %s''', [uid])
@@ -38,9 +44,11 @@ def get_user_info(conn, uid):
     return user
 
 
+# ==============================================================================
 # post helper functions
+# ==============================================================================
 def create_post(conn, title, description, exp_date, public, file_name, uid): 
-    ''' insert new post information into database '''
+    '''insert new post information into database '''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''INSERT INTO post
         (title, description, exp_date, public, file_name, uid)
@@ -60,6 +68,7 @@ def get_post(conn, post_id, uid):
         return curs.fetchone()
 
 def get_posts(conn):
+    '''selects all posts & info from db'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id, post.title,
          post.description, post.exp_date, post.public,
@@ -72,6 +81,7 @@ def get_posts(conn):
         return curs.fetchall()
 
 def get_user_posts(conn, uid):
+    '''get all of a user's posts and their information'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id, post.title,
             post.description, post.exp_date, post.public,
@@ -85,6 +95,7 @@ def get_user_posts(conn, uid):
         return curs.fetchall()
 
 def get_feed_posts(conn,uid):
+    '''get unseen, unexpired, private and/or public posts for main feed'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select post.post_id,
             post.title, post.uid, post.description, user.username,
@@ -104,15 +115,21 @@ def get_feed_posts(conn,uid):
         return curs.fetchall()
 
 def update_post(conn, title, description, exp_date, public, post_id, uid):
+     '''update post information in db (all except file)'''
      with dbi.dict_cursor(conn) as curs:
         curs.execute('''update post
                     set title = %s, description = %s, 
                     exp_date = %s, public = %s
-                    where post_id = %s and uid = %s''', [title, description, exp_date,
-                                                            public, post_id, uid]
+                    where post_id = %s and uid = %s''', [title, 
+                                                         description, 
+                                                         exp_date,
+                                                         public, 
+                                                         post_id, 
+                                                         uid]
                                                         )
 
 def delete_post(conn, post_id, uid):
+    '''deletes a post from the db, returns rowcount'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''delete from post where
             post_id = %s and uid = %s''', 
@@ -146,10 +163,13 @@ def get_public_posts(conn):
         return curs.fetchall()
 
 
+# ==============================================================================
 # tag helper functions
+# ==============================================================================
 def create_tag(conn, new_tag):
+    '''creates a new tag, update existing if it's already in the db
+        returns new tag's row id'''
     with dbi.dict_cursor(conn) as curs:
-        # create a new tag, update existing if it already does
         curs.execute('''INSERT INTO tag (tag_name)
         values (%s)
         on duplicate key update
@@ -157,11 +177,13 @@ def create_tag(conn, new_tag):
         return curs.lastrowid
 
 def add_post_tag(conn, post_id, tag_id):
+    '''add a tag to a post'''
     with dbi.cursor(conn) as curs:
         curs.execute('''insert into post_tag (post_id, tag_id)
             values (%s, %s)''', [post_id, tag_id])
 
 def get_tag_id(conn, tag_name):
+    '''return tag_id for a tag with tag_name'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select tag_id from tag
             where tag_name = %s''', [tag_name])
@@ -173,6 +195,7 @@ def get_tag_id(conn, tag_name):
         return None
 
 def get_tags(conn):
+    '''get all tags'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select tag_id, tag_name
             from tag
@@ -180,6 +203,7 @@ def get_tags(conn):
         return curs.fetchall()
 
 def get_post_tags(conn, post_id):
+    '''get the tags from a specific post'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select tag.tag_id,tag.tag_name
             from tag
@@ -188,31 +212,35 @@ def get_post_tags(conn, post_id):
         return curs.fetchall()
 
 def remove_post_tags(conn, post_id):
+    '''remove tags from a post'''
     with dbi.cursor(conn) as curs:
         curs.execute('''delete from post_tag
         where post_id = %s''', [post_id])
 
 def get_followed_tags(conn, uid):
+    '''get all the tags a user follows'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select tag_name 
             from tag
             inner join followed_tags using (tag_id)
             where followed_tags.uid = %s''', [uid])
 
-        
         return curs.fetchall()
 
 def remove_followed_tags(conn, uid):
+        '''remove a followed tag'''
         with dbi.cursor(conn) as curs:
             curs.execute('''delete from followed_tags where uid = %s''',[uid])
 
 def add_followed_tag(conn, uid, tag_id):
+    '''follow a new tag'''
     with dbi.cursor(conn) as curs:
         curs.execute('''insert ignore into followed_tags
             (uid, tag_id)
             values (%s, %s)''', [uid, tag_id])
 
 def get_followed_tag_ids(conn, uid):
+    '''get the ids of the tags a user follows'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select tag_id
             from followed_tags
@@ -220,14 +248,18 @@ def get_followed_tag_ids(conn, uid):
         return [row['tag_id'] for row in curs.fetchall()]
 
 
+# ==============================================================================
 # saving, unsaving, and seen/useen helper functions
+# ==============================================================================
 def unsave_post(conn, post_id, uid):
+    '''remove a user's specific saved post'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''delete from saved where
                     post_id = %s and uid = %s''', [post_id, uid])
         return curs.rowcount
 
 def get_saved_posts(conn, uid):
+    '''get all of a user's saved posts with post information'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id,
                 post.title, post.uid, post.description,
@@ -287,6 +319,7 @@ def get_filename(conn, post_id, uid):
         return curs.fetchone()
 
 def can_access_image(conn, filename, uid):
+    '''checks if a user can access a specific image file'''
     with dbi.cursor(conn) as curs:
         curs.execute('''select post_id from post
             where file_name = %s
