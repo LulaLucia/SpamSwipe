@@ -221,12 +221,7 @@ def signup():
         session['username'] = username
         session['uid'] = uid
         session['logged_in'] = True
-
-        # set cookie
-        resp = make_response(redirect(url_for('index')))
-        resp.set_cookie('logged_in', "True", 
-                        expires = datetime.now()+timedelta(days=30))
-        return resp
+        return redirect(url_for('index'))
 
 @app.route('/login/', methods = ["POST"])
 def login():
@@ -262,12 +257,7 @@ def login():
             session['uid'] = row['uid']
             session['logged_in'] = True
             print("session after: ", session)
-
-
-            resp = make_response(redirect(url_for('index')))
-            resp.set_cookie('logged_in', "True", 
-                            expires=datetime.now() + timedelta(days=30))
-            return resp
+            return redirect(url_for('index'))
 
         else:
             flash("Login incorrect. Try again or register")
@@ -288,12 +278,8 @@ def logout():
     """Clears session and logs user out"""
     session.clear()
 
-    print("redirecting 10 from logout")
-    resp = make_response(redirect(url_for('login_page')))
-    resp.set_cookie('logged_in', '', expires=0)
-
     flash('Logged out successfully.')
-    return resp
+    return redirect(url_for('login_page'))
 
 @app.route('/post/', methods = ['GET', 'POST'])
 def create_post():

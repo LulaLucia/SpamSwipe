@@ -646,3 +646,54 @@ h1, h2, h3 {
     box-sizing: border-box;
     justify-self: center;
 }
+
+.tab {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 auto 25px;
+    max-width: 700px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #895d38;
+}
+
+.tablinks {
+    background-color: #f4dfc9;
+    color: #481f01;
+    border: 2px solid #481f01;
+    border-radius: 10px 10px 0 0;
+    padding: 8px 16px;
+    font-family: var(--font-family);
+    font-size: 0.9em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tablinks:hover,
+.tablinks:focus {
+    background-color: #d3af8b;
+    color: #481f01;
+}
+
+.tablinks.active {
+    background-color: #481f01;
+    color: #FAF9F6;
+    border-color: #481f01;
+    box-shadow: 2px 2px 0 #a57950;
+}
+
+.tabcontent {
+    margin-top: 10px;
+}
+
+@media (max-width: 500px) {
+    .tab {
+        gap: 6px;
+    }
+
+    .tablinks {
+        padding: 7px 12px;
+        font-size: 0.85em;
+    }
+}
