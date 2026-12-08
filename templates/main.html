@@ -9,11 +9,11 @@
 {% block main_content %}
 
 <div class="tab">
-    <button class="tablinks" class="tablinks active" data-tab="Main">Main</button>
+    <button type="button" class="tablinks active" data-tab="Main">Main</button>
     {% if followedtags %}
         {% for tag in followedtags %}
             <button type="button" class="tablinks" data-tab="{{ tag.tag_name }}">{{ tag.tag_name }}</button>
-        {% endfor%}
+        {% endfor %}
     {% endif %}
 </div>
 
@@ -24,11 +24,12 @@
         {% if post %}
             <div class="singlepost">
                 <!--rejects the post-->
-                <button id="leftBtn">&larr; Skip</button>
+                <button id="leftBtn" type="button">&larr; Skip</button>
 
             {% for p in post %}
-                <div class="post-slide {% if not loop.first %}hidden{% endif %}"
-                     data-post-id="{{ p.post_id }}">
+                <div class="post-slide {% if not loop.first %}hidden{% endif %}" 
+                    data-post-id="{{ p.post_id }}"  data-tags="{{ p.tags or '' }}">
+
                     <div class="indpost">
                         <h2>{{ p.title }}</h2>
 
@@ -99,30 +100,38 @@
 
         function showNextSlide() {
             const currentSlide = slides[current];
+            if (!currentSlide) return;
             //makes current post invisible
             currentSlide.classList.add('hidden');
             currentSlide.remove();
-            slides.splice(current, 1);
+            const slideIdx = slides.indexOf(currentSlide);
+            if (slideIdx !== -1) {
+                slides.splice(slideIdx, 1);
+            }
+            const matching = getMatchingSlides();
 
-            if (slides.length === 0) {
-                leftBtn.classList.add('hidden');
-                if (rightBtn) rightBtn.classList.add('hidden');
+            if (matching.length === 0) {
+                slides.forEach((s) => s.classList.add('hidden'));
                 if (emptyMsg) emptyMsg.classList.remove('hidden');
                 return;
             }
 
-            if (current >= slides.length) {
+            if (current >= matching.length) {
                 current = 0;
             }
-            slides[current].classList.remove('hidden');
+            slides.forEach((s) => s.classList.add('hidden'));
+            matching[current].classList.remove('hidden');
         }
 
         async function handleAction(url) {
-            if (!slides.length) return;
-            const postId = slides[current].dataset.postId;
+            const matching = getMatchingSlides();
+            if (!matching.length) return;
+            const activeSlide = matching[current] || matching[0];
+            current = slides.indexOf(activeSlide);
+            const postId = activeSlide.dataset.postId;
 
             leftBtn.disabled = true;
-            rightBtn.disabled = true;
+            if (rightBtn) rightBtn.disabled = true;
 
             try {
                 const resp = await fetch(url, {
@@ -136,9 +145,44 @@
                 }
             } finally {
                 leftBtn.disabled = false;
-                rightBtn.disabled = false;
+                if (rightBtn) rightBtn.disabled = false;
             }
         }
+
+        function getMatchingSlides() {
+            if (activeTab === 'Main') return slides;
+            return slides.filter((slide) => {
+                const postTags = (slide.dataset.tags || '')
+                    .split(',')
+                    .map((t) => t.trim())
+                    .filter(Boolean);
+                return postTags.includes(activeTab);
+            });
+        }
+        
+        function openFeed(tabName) {
+            activeTab = tabName;
+            current = 0;
+
+            tabButtons.forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+
+            const matchingSlides = getMatchingSlides();
+            slides.forEach((s) => s.classList.add('hidden'));
+
+            if (!matchingSlides.length) {
+                if (emptyMsg) emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            if (emptyMsg) emptyMsg.classList.add('hidden');
+            matchingSlides[0].classList.remove('hidden');
+        }
+
+        tabButtons.forEach((btn) => {
+            btn.addEventListener('click', () => openFeed(btn.dataset.tab));
+        });
 
         if (rightBtn) {
             leftBtn.addEventListener('click', () =>
@@ -151,31 +195,6 @@
         }
 
     })();
-
-        function openFeed(tabName) {
-            activeTab = tabName;
-            current = 0;
-
-            tabButtons.forEach((btn) => {
-                btn.classList.toggle('active', btn.dataset.tab === tabName);
-            });
-
-            const matchingSlides = slides.filter((slide) => {
-                if (tabName === 'Main') return true;
-                const postTags = (slide.dataset.tags || '').split(',').filter(Boolean);
-                return postTags.includes(tabName);
-            });
-
-            slides.forEach((s) => s.classList.add('hidden'));
-
-            if (!matchingSlides.length) {
-                if (emptyMsg) emptyMsg.classList.remove('hidden');
-                return;
-            }
-
-            if (emptyMsg) emptyMsg.classList.add('hidden');
-            matchingSlides[0].classList.remove('hidden');
-        }
 
 </script>
 

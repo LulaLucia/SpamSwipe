@@ -59,11 +59,15 @@ def index():
         conn = dbi.connect()
         curs = dbi.dict_cursor(conn)
         curs.execute('''
-            SELECT post_id, title, description, exp_date, file_name FROM post
-            WHERE (exp_date IS NULL OR exp_date >= CURDATE())
-              AND NOT EXISTS (
-                  SELECT 1 FROM seen WHERE post.post_id = seen.post_id AND seen.uid = %s )
-            ORDER BY post_id DESC ''', [uid])
+            SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username,
+            GROUP_CONCAT(DISTINCT t.tag_name) AS tags FROM post p
+            JOIN user u ON p.uid = u.uid
+            LEFT JOIN post_tag pt ON p.post_id = pt.post_id
+            LEFT JOIN tag t ON pt.tag_id = t.tag_id
+            WHERE (p.exp_date IS NULL OR p.exp_date >= CURDATE())
+              AND NOT EXISTS (SELECT 1 FROM seen s WHERE p.post_id = s.post_id AND s.uid = %s )
+            GROUP BY p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username
+            ORDER BY p.post_id DESC ''', [uid])
         post = curs.fetchall()
         curs.execute('''
             SELECT t.tag_id, t.tag_name FROM followed_tags ft
