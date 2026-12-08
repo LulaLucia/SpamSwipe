@@ -8,40 +8,80 @@ Create post page where logged in user is able to fill out a form to create a new
 
 <h1>Create a Post</h1>
 
-<form method="post" action="{{url_for('create_post')}}" enctype="multipart/form-data">
-    <label for="title">Title your post:</label>
+<form class="post-form" method="post"
+      action="{{ url_for('create_post') }}"
+      enctype="multipart/form-data">
+  <fieldset>
+    <legend>Post Details</legend>
+    
+    <div class="form-field">
+      <label for="title">Title Your Post:</label>
       <input type="text" id="title" name="title" required>
-      <br>
+    </div>
 
+    <div class="form-field">
       <label for="description">Description:</label>
-      <input type="text" id="description" name="description" >
-      <br>
+      <textarea id="description" name="description"
+        maxlength="300"></textarea>
+    </div>
 
-      <label for="tag">Tags:</label>
-      <input type="text" id="tag" name="tag" >
-      <br>
+    <div class="form-field">
+      <label for="file">Upload Your Spam File:</label>
+      <input type="file" id="file" name="file_name" 
+      accept="image/*" required>
+      <p>* Your spam file must include date, time, and location for events.</p>
+    </div>
 
-      <label for="exp_date">Expiry Date:</label>
-      <!-- change to date type in table? -->
-      <input type="date" id="exp_date" name="exp_date" min="2026-10-11" required />
-      <br>
-
-      <label for="visibility">Visibility</label>
+    <div class="form-field">
+      <label for="visibility">Visibility:</label>
       <select name="visibility" id="visibility" required>
         <option value="" disabled selected>Pick One</option>
         <option value="public">Public</option>
         <option value="private">Private</option>
-     </select>
-     <br>
+      </select>
+    </div>
 
-     <br><br>
+  </fieldset>
 
-    <label for="picfile">Upload Your Spam File</label>
-    <input type="file" name="file_name" accept="image/*" required></label>
-    
-  <button type="submit">Upload post</button>
+  <fieldset>
+    <legend>Event Details</legend>
+
+    <div class="form-field">
+      <label for="exp_date">Event Date:</label>
+      <input type="date" id="exp_date" name="exp_date" min="{{ today }}" 
+        required>
+        <p>* Your post will expire at the end of this date.</p>
+    </div>
+
+  </fieldset>
+
+  <fieldset>
+    <legend>Add Tags:</legend>
+
+    <div class="form-field">
+      <label for="tag1">Tag 1:</label>
+      <input type="text" id="tag1" name="tag" list="existing_tags">
+
+      <label for="tag2">Tag 2:</label>
+      <input type="text" id="tag2" name="tag" list="existing_tags">
+
+      <label for="tag3">Tag 3:</label>
+      <input type="text" id="tag3" name="tag" list="existing_tags">
+
+      <datalist id="existing_tags">
+        {% for tag in tags %}
+          <option value="{{ tag.tag_name }}">
+        {% endfor %}
+      </datalist>
+
+    </div>
+
+  </fieldset>
+  
+  <div class="form-field">
+    <button type="submit">Upload post</button>
+  </div>
 
 </form>
-
 
 {% endblock %}

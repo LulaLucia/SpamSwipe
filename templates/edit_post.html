@@ -8,53 +8,84 @@ Allows user to fill out a form to edit post they have created.-->
 
 <h1>Edit Post</h1>
 
-<form method="POST" action="{{url_for('edit_post', post_id=post.post_id)}}"> 
-    <label for="title">Edit Title:</label>
-      <input type="text" id="title" 
-      name="title" value="{{ post.title }}"
-      required>
-      <br>
+<form class="post-form" method="post"
+      action="{{ url_for('edit_post', post_id=post.post_id) }}">
 
-      <label for="description">Edit Description:</label>
-      <input type="text" id="description" 
-      name="description" value ="{{ post.description or '' }}">
-      <br>
+    <fieldset>
+        <legend>Post Details</legend>
 
-      <!-- 
-      <label for="tag">Edit Tags:</label>
-      <input type="text" id="tag" name="tag" >
-      <br>
-      -->
+        <div class="form-field">
+            <label for="title">Title Your Post:</label>
+            <input type="text" id="title" name="title"
+                   value="{{ post.title }}" required>
+        </div>
 
-      <label for="exp_date">Edit Expiry Date:</label>
-      <!-- change to date type in table? -->
-      <input type="date" id="exp_date" name="exp_date" 
-      min="2026-10-11" value="{{ post.exp_date }}"
-      required />
-      <br>
+        <div class="form-field">
+            <label for="description">Description:</label>
+            <textarea id="description" name="description"
+                maxlength="300">{{ post.description or '' }}</textarea>
+        </div>
 
-      <label for="visibility">Edit Visibility</label>
-      <select name="visibility" id="visibility" required>
-        <option value="" disabled selected>Pick One</option>
-        <option value="public"
-        {% if post.public %}selected{% endif %}
-        >Public</option>
-        <option value="private"
-        {% if not post.public %}selected{% endif %}
-        >Private</option>
-     </select>
-     <br>
+        {% if post.file_name %}
+            <p>Current Spam File (cannot be changed):</p>
+            <img class="edit-preview"
+                 src="{{ url_for('uploaded_file', filename=post.file_name) }}"
+                 alt="{{ post.title }}">
+        {% endif %}
 
-     <br><br>
+        <div class="form-field">
+            <label for="visibility">Visibility:</label>
+            <select name="visibility" id="visibility" required>
+                <option value="public"
+                    {% if post.public %}selected{% endif %}>
+                    Public
+                </option>
+                <option value="private"
+                    {% if not post.public %}selected{% endif %}>
+                    Private
+                </option>
+            </select>
+        </div>
 
-     <!-- 
-     <label for="picfile">Edit File:</label>
-    <input type="file" name="file_name" accept="image/*" required></label>
-     -->
-    
-  <button type="submit">Submit Changes</button>
+    </fieldset>
+
+    <fieldset>
+        <legend>Event Details</legend>
+
+        <div class="form-field">
+            <label for="exp_date">Event Date:</label>
+            <input type="date" id="exp_date" name="exp_date"
+                   value="{{ post.exp_date }}" min="{{ today }}"
+                   required>
+
+            <p>Your post will expire at the end of this date.</p>
+        </div>
+
+    </fieldset>
+
+    <fieldset>
+        <legend>Add Tags</legend>
+
+        {% for i in range(3) %}
+            <div class="form-field">
+                <label for="tag{{ i + 1 }}">Tag {{ i + 1 }}:</label>
+                <input type="text" id="tag{{ i + 1 }}"
+                       name="tag" list="existing_tags"
+                       value="{{ post_tags[i].tag_name
+                           if i < post_tags|length else '' }}">
+            </div>
+        {% endfor %}
+
+        <datalist id="existing_tags">
+            {% for tag in tags %}
+                <option value="{{ tag.tag_name }}">
+            {% endfor %}
+        </datalist>
+
+    </fieldset>
+
+    <button type="submit">Save Changes</button>
 
 </form>
-
 
 {% endblock %}

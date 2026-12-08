@@ -10,8 +10,10 @@ Displays logged in user profile information and post they have created.-->
 <div class="layout">
 <!--displays logged in user account information and followed tags-->
 <div class="leftside">
-<div class="userinfo">
-    <h2>{{ user.name }}</h2>
+    <h2>My Information</h2>
+    
+    <div class="userinfo">
+    <h2>{{ user.name }} </h2>
     <p><strong>Username:</strong> {{ user.username }}</p>
     <p><strong>Email:</strong> {{ user.email }}</p>
     <p><strong>Account Type:</strong>
@@ -24,6 +26,18 @@ Displays logged in user profile information and post they have created.-->
 </div>
     <div class="tags">
         <p><strong>Followed Tags: </strong></p>
+        {% if tags%}
+            <ul>
+                {%for tag in tags%}
+                    <li>{{tag.tag_name}}</li>
+                {%endfor%}
+            </ul>
+        {% else %}
+            <p>No followed tags yet. 
+                <a href="{{ url_for('followtags') }}">Explore tags</a>
+                to personalize your feed.
+            </p>
+        {%endif%}
     </div>
 </div>
 
@@ -36,7 +50,6 @@ Displays logged in user profile information and post they have created.-->
     {% for p in post %}
         <div class="post">
             <h3>{{ p.title }}</h3>
-            <p>{{ p.description }}</p>
 
             {% if p.file_name %}
                 <img src="{{ url_for('uploaded_file', filename = p.file_name) }}"
@@ -45,24 +58,38 @@ Displays logged in user profile information and post they have created.-->
                 target="_blank">
                 Open image</a>
             {% endif %}
-            <br>
-            <p>Expires on: {{ p.exp_date }}</p>
 
-            <!-- button to edit post -->
-             <a href="{{ url_for('edit_post', post_id = p.post_id )}}">Edit</a>
+            {% if p.description and p.description.strip() %}
+                <p class="description">{{ p.description }}</p>
+            {% endif %}
 
-             <!-- form to delete post -->
-              <form method="POST"
-              action="{{ url_for('delete_post', post_id = p.post_id )}}"
-              onsubmit="return confirm('Are you sure you want to delete this post? Action cannot be undone!');">
-              <button type="submit">Delete</button>
-            </form>
+            {% if p.tags %}
+                <div class="post-tags">
+                    {% for tag in p.tags.split(',') %}
+                        <span class="tag-pill">{{ tag.strip() }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <p class="post-date"> Date: {{ p.exp_date }}</p>
+
+            <!-- buttons to edit or delete post -->
+             <div class="post-actions">
+                <a class="edit-btn" href="{{ url_for('edit_post', post_id=p.post_id) }}">
+                Edit</a>
+
+                <form method="POST"
+                    action="{{ url_for('delete_post', post_id = p.post_id )}}"
+                    onsubmit="return confirm('Are you sure you want to delete this post? Action cannot be undone!');">
+                    <button class="delete-btn" type="submit">Delete</button>
+                </form>
+             </div>
 
         </div>
     {% endfor %}
 </div>
 {% else %}
-    <p>No post yet!</p>
+    <p class="empty-posts">No posts yet!</p>
 {% endif %}
 </div>
 </div>

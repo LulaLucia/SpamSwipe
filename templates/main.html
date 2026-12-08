@@ -1,4 +1,9 @@
-<!-- Lula, Meleny, Polina -->
+<!-- 
+ Lula, Meleny, Polina 
+ Main home feed for posts
+ Users can skip throught them, and save if they are logged in 
+ -->
+ 
 {% extends "base.html" %}
 
 {% block main_content %}
@@ -21,27 +26,61 @@
                 <!--rejects the post-->
                 <button id="leftBtn">&larr; Skip</button>
 
-                {% for p in post %}
-                <div class="post-slide {% if not loop.first %}hidden{% endif %}" data-post-id="{{ p.post_id }}">
+            {% for p in post %}
+                <div class="post-slide {% if not loop.first %}hidden{% endif %}"
+                     data-post-id="{{ p.post_id }}">
                     <div class="indpost">
-                        <h3>{{ p.title }}</h3>
-                        <p>{{ p.description }}</p>
+                        <h2>{{ p.title }}</h2>
+
+                        <p class="post-author">
+                            Posted by: {{ p.username }}
+                        </p>
+
                         {% if p.file_name %}
-                        <img src="{{ url_for('uploaded_file', filename=p.file_name) }}"
-                            alt="{{ p.title }}">
+                            <img src="{{ url_for('uploaded_file',
+                                                 filename=p.file_name) }}"
+                                 alt="{{ p.title }}">
+
+                            <a href="{{ url_for('uploaded_file',
+                                                filename=p.file_name) }}"
+                               target="_blank">
+                                Open image
+                            </a>
                         {% endif %}
-                        <p>Expires on: {{ p.exp_date }}</p>
+
+                        {% if p.description and p.description.strip() %}
+                            <p class="description">{{ p.description }}</p>
+                        {% endif %}
+
+                        {% if p.tags %}
+                            <div class="post-tags">
+                                {% for tag in p.tags.split(',') %}
+                                    <span class="tag-pill">
+                                        {{ tag.strip() }}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <p class="post-date">Date: {{ p.exp_date }}</p>
                     </div>
                 </div>
-                {% endfor %}
-                <!--Saves the post-->
+            {% endfor %}
+
+            <!--Saves the post if users are logged in-->
+            {% if session.get('logged_in') %}
                 <button type="button" id="rightBtn">Save &rarr;</button>
-            </div>
-            <p id="empty-msg" class="hidden">No more unseen, unexpired posts right now!</p>
-        {% else %}
-            <p id="empty-msg">No more unseen, unexpired posts right now!</p>
-        {% endif %}
-    </div>
+            {% endif %}
+
+        </div>
+        <p id="empty-msg" class="hidden">
+            No more unseen, unexpired posts right now!
+        </p>
+    {% else %}
+        <p id="empty-msg">
+            No more unseen, unexpired posts right now!
+        </p>
+    {% endif %}
 </div>
 
 <!--javascript-->
@@ -52,19 +91,22 @@
         const leftBtn = document.getElementById('leftBtn');
         const rightBtn = document.getElementById('rightBtn');
         const emptyMsg = document.getElementById('empty-msg');
-        const slides = Array.from(document.querySelectorAll('.post-slide'));
-        if (!slides.length || !leftBtn || !rightBtn) return;
+        const slides = Array.from(
+            document.querySelectorAll('.post-slide')
+        );
+        if (!slides.length || !leftBtn ) return;
         let current = 0;
 
         function showNextSlide() {
             const currentSlide = slides[current];
-            currentSlide.classList.add('hidden'); //makes current post invisible
+            //makes current post invisible
+            currentSlide.classList.add('hidden');
             currentSlide.remove();
             slides.splice(current, 1);
 
             if (slides.length === 0) {
                 leftBtn.classList.add('hidden');
-                rightBtn.classList.add('hidden');
+                if (rightBtn) rightBtn.classList.add('hidden');
                 if (emptyMsg) emptyMsg.classList.remove('hidden');
                 return;
             }
@@ -98,11 +140,17 @@
             }
         }
 
-        leftBtn.addEventListener('click', () => handleAction("{{ url_for('rejected') }}"));
+        if (rightBtn) {
+            leftBtn.addEventListener('click', () =>
+                handleAction("{{ url_for('rejected') }}"));
 
-        rightBtn.addEventListener('click', () => handleAction("{{ url_for('savepost') }}"));
+            rightBtn.addEventListener('click', () =>
+                handleAction("{{ url_for('savepost') }}"));
+        } else {
+            leftBtn.addEventListener('click', showNextSlide);
+        }
 
-        })();
+    })();
 
         function openFeed(tabName) {
             activeTab = tabName;

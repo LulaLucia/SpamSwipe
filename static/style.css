@@ -16,7 +16,7 @@ CSS for html
 */
 
 HTML {
-    --color-header: #5c004b;  /* for H1-H6 and nav buttons. */
+    --color-header: #481f01;  /* for H1-H6 and nav buttons. */
     --color-focus: #777B7E;   /* for focussed elements and mouseover on nav */
     --color-alert: #b51963;   /* for flashed messages and such. */
     --color-nav-fg: #FAF9F6;    /* foreground color of nav text. */
@@ -65,7 +65,7 @@ nav button, nav a {
     padding-bottom: 5px;
     background-color: var(--color-header);
     color: var(--color-nav-fg);
-    border: 2px solid #FFEBFA;
+    border: 2px solid #FAF9F6;
     border-radius: 5px;
     cursor: pointer;
     /* Firefox uses font -apple-system unless I repeat the font spec here. */
@@ -84,29 +84,52 @@ nav li.right {
     margin-left: auto;
 }
 
-nav button:hover, button:focus, nav a:hover, nav a:focus {
-    background-color: var(--color-focus);
-    color: #5c004b;
+nav button:hover,
+nav button:focus,
+nav a:hover,
+nav a:focus {
+    background-color: #75451f;
+    color: #FAF9F6;
 }
 
 /* create text boxes for text on web pages */
 .text-box {
-    border: 5px solid #5c004b;
-    padding: 70px;
-    padding-bottom: 225px;
-    background-color: #FAF9F6;
-    max-width: 1000px;
+    border: 5px solid #481f01;
+    background-color: #c39365;
     border-radius: 20px;
-    margin: 60px auto 0; 
+    margin: 40px auto; 
+    width: 90%;
+    max-width: 1300px;
+    padding: 50px;
+    box-sizing: border-box;
 }
 
 .text-box h1 {
-    color:#5c004b;
-    margin: 0 auto 30px;
+    color: #481f01;
+    background-color: #FAF9F6;
+    width: fit-content;
+    padding: 15px 35px;
+    margin: 0 auto 40px;
+    position: relative;
+    transform: rotate(-2deg);
+    box-shadow: 3px 4px 0 #a57950;
+}
+
+/* masking tape above page title */
+.text-box h1::before {
+    content: "";
+    position: absolute;
+    width: 70px;
+    height: 22px;
+    background-color: #ead6ac;
+    opacity: 0.85;
+    top: -12px;
+    left: calc(50% - 35px);
+    transform: rotate(5deg);
 }
 
 .search-form-box {
-    border: 3px solid #5c004b;
+    border: 3px solid #481f01;
     padding: 10px;
     background-color: #FFEBFA;
     max-width: 800px;
@@ -149,12 +172,8 @@ caption {
 
 /*for profile page*/
 .userinfo {
-    border: 3px solid #5c004b;
-    border-radius: 15px;
-    background-color: #FFEBFA;
-    padding: 20px;
     margin-bottom: 30px;
-} 
+}
 
 .postgrid {
     display: grid;
@@ -163,21 +182,34 @@ caption {
     margin: 20px;
 }
 
+.postsection .postgrid {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 0;
+}
+
+/* edited with ai */
 .post {
-    border: 3px solid #5c004b;
-    border-radius: 15px;
+    border: 2px solid #481f01;
+    border-radius: 6px;
     padding: 20px;
     background-color: #FFEBFA;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    position: relative;
+    padding-top: 35px;
+    box-shadow: 3px 4px 0 #a57950;
 }
 
 .post img {
     width: 100%;
     max-width: 300px;
-    height: 200px;
-    object-fit: cover;
-    border-radius: 10px;
-    margin-top: 10px;
+    height: 240px;
+    object-fit: contain;
+    border-radius: 3px;
+    margin-top: 5px;
 }
 
 .layout {
@@ -186,25 +218,49 @@ caption {
     align-items: flex-start;
 }
 
+/* helped with ai */
 .userinfo, .tags {
-    width: 250px;
+    width: 220px;
     flex-shrink: 0;
-
-    border: 3px solid #5c004b;
-    border-radius: 15px;
-    background-color: #FFEBFA;
-    padding: 20px;
+    border: 1px solid #895d38;
+    border-radius: 8px;
+    background-color: #f4dfc9;
+    padding: 18px;
+    box-sizing: border-box;
 }
 
+.userinfo {
+    margin-bottom: 20px;
+}
+
+.userinfo h2 {
+    font-size: 1.2em;
+    margin-top: 0;
+}
+
+.userinfo p,
+.tags p {
+    font-size: 0.9em;
+    line-height: 1.5;
+}
+
+
 .postsection {
-    width: 250px;
-    flex: 1
+    flex: 1;
+    min-width: 0;
+}
+
+.postsection > h2,
+.leftside > h2 {
+    text-align: center;
+    font-size: 1.3em;
+    margin: 0 0 20px;
 }
 
 /*for main feed page*/
 .indpost {
-    border: 3px solid #5c004b;
-    border-radius: 15px;
+    border: 3px solid #481f01;
+    border-radius: 6px;
     background-color: #FFEBFA;
     text-align: center;
     width: 500px;
@@ -238,8 +294,355 @@ caption {
     background: none;
     border: none;
     cursor: pointer;
-    color: #5c004b;
+    color: #481f01;
+}
+
+.alltags {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px 30px;
+    list-style: none;
+    padding: 20px;
+}
+
+.alltags input[type="checkbox"] {
+    accent-color: #542b0d;
+    cursor: pointer;
+}
+
+.post .description,
+.indpost .description {
+    padding: 10px 25px;
+    margin: 15px 0;
+    text-align: center;
+    overflow-wrap: break-word;
+    line-height: 1.5;
+    font-size: 0.9em;
+}
+
+.post-form {
+    max-width: 700px;
+    margin: 0 auto;
 }
 
 
+/* using ai for alpha version css */
+.post-form fieldset {
+    border: 1.5px solid #895d38;
+    border-radius: 12px;
+    background-color: #d3af8b;
+    padding: 30px 20px 20px;
+    margin-bottom: 25px;
+}
 
+.post-form label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 6px;
+    color: #542b0d;
+}
+
+.post-form input,
+.post-form select,
+.post-form textarea {
+    font: inherit;
+    padding: 10px;
+    border: 1px solid #895d38;
+    border-radius: 6px;
+    background-color: #fffaf4;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.post-form input[type="text"],
+.post-form textarea,
+.post-form select {
+    width: 100%;
+}
+
+.post-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.post-form button,
+.post-form input[type="submit"] {
+    background-color: #542b0d;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+}
+
+.post-form button:hover {
+    background-color: #75451f;
+}
+
+.post-form p {
+    font-size: 0.85em;
+    color: #542b0d;
+}
+
+.form-field {
+    margin-bottom: 20px;
+}
+
+.post-form legend {
+    font-size: 1.2em;
+    font-weight: bold;
+    color: #542b0d;
+    background-color: #d3af8b;
+    padding: 5px 12px;
+    border-radius: 8px;
+}
+
+.edit-preview {
+    max-width: 250px;
+    width: 100%;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.edit-btn,
+.delete-btn {
+    display: inline-block;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid #542b0d;
+}
+
+.edit-btn {
+    background-color: #542b0d;
+    color: white;
+}
+
+.delete-btn {
+    background-color: transparent;
+    color: #542b0d;
+}
+
+.edit-btn:hover,
+.delete-btn:hover {
+    background-color: #75451f;
+    color: white;
+}
+
+.post-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 5px;
+}
+
+.post-actions form {
+    margin: 0;
+}
+
+.tag-pill {
+    display: inline-block;
+    background-color: #d3af8b;
+    color: #542b0d;
+    border-radius: 20px;
+    padding: 5px 12px;
+    margin: 3px;
+    font-size: 0.85em;
+}
+
+.post a:not(.edit-btn),
+.tags a,
+.indpost a {
+    color: #75451f;
+    font-weight: bold;
+    font-size: 0.9em;
+}
+
+.post a:not(.edit-btn):hover,
+.tags a:hover,
+.indpost a:hover {
+    color: #895d38;
+}
+
+@media (max-width: 800px) {
+    .text-box {
+        padding: 25px;
+        margin: 20px auto;
+    }
+
+    .layout {
+        flex-direction: column;
+    }
+
+    .postsection {
+        width: 100%;
+    }
+
+    .postgrid,
+    .postsection .postgrid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    nav ul {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 500px) {
+    .postgrid,
+    .postsection .postgrid {
+        grid-template-columns: 1fr;
+    }
+
+    .alltags {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Pushpin head and body */
+.post::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 30px;
+    height: 38px;
+    transform: translateX(-50%) rotate(25deg);
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 38'%3E%3Cpath d='M14 25 L14 37 L16 34 L16 25Z' fill='%23999999'/%3E%3Cellipse cx='15' cy='24' rx='11' ry='5' fill='%23801044'/%3E%3Cpath d='M8 7 Q12 16 6 22 Q15 29 24 22 Q18 16 22 7Z' fill='%23b51963'/%3E%3Cellipse cx='15' cy='7' rx='11' ry='6' fill='%23c82f77'/%3E%3Cellipse cx='12' cy='5' rx='5' ry='2' fill='%23ed83b5'/%3E%3C/svg%3E");
+    filter: drop-shadow(2px 2px 2px #481f0140);
+}
+
+h1, h2, h3 {
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+}
+
+.postsection h2 {
+    text-align: center;
+    font-size: 1.3em;
+    margin: 0 0 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #895d38;
+}
+
+.text-box h1 {
+    font-size: 1.8em;
+}
+
+.postsection h2 {
+    font-size: 1.3em;
+    border-bottom: none;
+    margin-bottom: 20px;
+}
+
+.post h3 {
+    font-size: 1.15em;
+}
+
+.tag-pill {
+    font-size: 0.75em;
+    padding: 4px 10px;
+    margin: 0;
+}
+
+.post a:not(.edit-btn) {
+    font-size: 0.8em;
+    font-weight: normal;
+}
+
+.profile-sidebar {
+    margin-top: 45px;
+}
+
+.leftside {
+    margin-top: 0px;
+}
+
+.post-date {
+    font-size: 0.85em;
+    color: #542b0d;
+    margin: 10px 0;
+}
+
+.tags-form {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.tags-form fieldset {
+    background-color: #FFEBFA;
+    border: 1px solid #895d38;
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 2px 3px 4px #481f0125;
+}
+
+.tags-form legend {
+    font-size: 1.2em;
+    font-weight: bold;
+    color: #542b0d;
+    background-color: #FFEBFA;
+    padding: 5px 12px;
+    border-radius: 6px;
+}
+
+.tags-form button {
+    background-color: #542b0d;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+}
+
+.tags-form button:hover {
+    background-color: #75451f;
+}
+
+.empty-posts {
+    text-align: center;
+    color: #542b0d;
+    margin-top: 30px;
+}
+
+.post-form input[type="text"],
+.post-form input[type="password"],
+.post-form input[type="email"] {
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.post-form label[for="signup-org"] {
+    display: inline-block;
+    font-weight: normal;
+}
+
+.post-form input[type="checkbox"] {
+    accent-color: #542b0d;
+    vertical-align: middle;
+    margin: 10px 5px 20px;
+}
+
+.post-tags {
+    margin: 15px 0;
+}
+
+.postsection .post:only-child {
+    grid-column: 1 / -1;
+    max-width: 350px;
+    width: 100%;
+    box-sizing: border-box;
+    justify-self: center;
+}

@@ -1,5 +1,5 @@
 <!-- November 25, 2026
- Lula, Meleny, Polina 
+Lula, Meleny, Polina 
 base html template for web page structure-->
 
 <!doctype html>
@@ -13,6 +13,7 @@ base html template for web page structure-->
     <link rel='stylesheet' href="{{url_for('static', filename = 'style.css')}}">
     {% block head_stuff %} {% endblock %}
 </head>
+
 <body>
 
 {% block nav %}
@@ -20,16 +21,22 @@ base html template for web page structure-->
   <ul>
     <li><a href="{{url_for('about')}}">About</a></li>
     <li><a href="{{url_for('index')}}">Home</a></li>
+    <li><a href="{{url_for('followtags')}}">Tags</a></li>
     <li><a href="{{url_for('profile')}}">Profile</a></li>
     <li><a href="{{url_for('saved_posts')}}">Saved Posts</a></li>
     <li><a href="{{url_for('create_post')}}">Create a Post</a></li>
-    <li><a href="{{url_for('logout')}}">Logout</a></li>
+    {% if session.get('logged_in') %}
+      <li><a href="{{url_for('logout')}}">Log Out</a></li>
+    {% else %}
+      <li><a href="{{url_for('login_page')}}">Log In</a></li>
+    {% endif %}
+      
   </ul>
 </nav>
 {% endblock %}
 
 
-<!-- block template for search form "/query" (with css to put it in a box)-->
+<!-- block template for search form "/query" (with css to put it in a box)
 {% block search_form %}
 
 <div class="search-form-box">
@@ -43,12 +50,13 @@ base html template for web page structure-->
     <div class="form-group">
       <button type="submit">Submit</button>    
     </div>
-
 </form>
+
 <br>
 <br>
 {% endblock %}
 </div>
+  -->
 
 
 {% with messages = get_flashed_messages() %}
