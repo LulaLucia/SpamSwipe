@@ -8,6 +8,7 @@
 
 {% block main_content %}
 
+<h1>Feed</h1>
 <div class="tab">
     <button type="button" class="tablinks active" data-tab="Main">Main</button>
     {% if followedtags %}
@@ -18,7 +19,6 @@
 </div>
 
 <div id="Main" class="tabcontent">
-    <h1>Feed</h1>
     <!--displays post individually, user swipes through-->
     <div id="feed-container">
         {% if post %}
