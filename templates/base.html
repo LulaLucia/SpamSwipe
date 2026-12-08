@@ -13,6 +13,7 @@ base html template for web page structure-->
     <link rel='stylesheet' href="{{url_for('static', filename = 'style.css')}}">
     {% block head_stuff %} {% endblock %}
 </head>
+
 <body>
 
 {% block nav %}
@@ -49,12 +50,13 @@ base html template for web page structure-->
     <div class="form-group">
       <button type="submit">Submit</button>    
     </div>
-  -->
 </form>
+
 <br>
 <br>
 {% endblock %}
 </div>
+  -->
 
 
 {% with messages = get_flashed_messages() %}

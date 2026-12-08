@@ -37,16 +37,23 @@ Displays post that logged in user has saved.-->
             {% endif %}
 
             {% if p.tags %}
-                        <p>Tags: {{p.tags }}</p>
-                    {% endif %}
-            <p>Expires on: {{ p.exp_date }}</p>
+                <div class="post-tags">
+                    {% for tag in p.tags.split(',') %}
+                        <span class="tag-pill">{{ tag.strip() }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <p class="post-date"> Date: {{ p.exp_date }}</p>
 
              <!-- form to unsave post -->
-              <form method="POST"
-              action="{{ url_for('unsave_post', post_id = p.post_id )}}"
-              onsubmit="return confirm('Are you sure you want to unsave this post?');">
-              <button type="submit">Unsave</button>
-            </form>
+              <div class="post-actions">
+                <form method="POST"
+                    action="{{ url_for('unsave_post', post_id = p.post_id )}}"
+                    onsubmit="return confirm('Are you sure you want to unsave this post?');">
+                    <button class="delete-btn" type="submit">Unsave</button>
+                </form>
+              </div>
 
         </div>
     {% endfor %}

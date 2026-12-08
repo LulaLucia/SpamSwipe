@@ -101,12 +101,14 @@ def followtags():
         tags = query.get_tags(conn)
         followed = query.get_followed_tag_ids(conn, uid)
 
-    return render_template('followtags.html', page_title='Follow Tags', tags = tags, followed = followed)
+    return render_template('followtags.html', page_title='Follow Tags', 
+                           tags = tags, followed = followed)
 
 @app.route('/profile/')
 def profile(): 
     """Checks if user is logged in. 
-        Gets the logged in users account information and any post they have created. 
+        Gets the logged in users account information 
+        and any post they have created. 
         Displays them on profile page."""
     if not session.get('logged_in'):
        flash("Please log in first.")
@@ -125,12 +127,14 @@ def profile():
         # get the tags the user follows
         tags = query.get_followed_tags(conn, uid)
 
-    return render_template('profile.html', page_title='Profile', user = user, post = post, tags = tags)
+    return render_template('profile.html', page_title='Profile', 
+                           user = user, post = post, tags = tags)
 
 @app.route('/signup/', methods = ["POST"])
 def signup():
     """Retrieves form form information where user created account. 
-        Ensures all values are correct, and that username is not already in db,
+        Ensures all values are correct, 
+        and that username is not already in db,
         if so returns to login page to try again. 
         If all information is valid:
         inserts into db, creates session, and redirects to home page"""
@@ -180,7 +184,8 @@ def signup():
     with dbi.connect() as conn:
         try:
             # create a user account
-            uid = query.create_user(conn, username, name, hashed, email, org)
+            uid = query.create_user(conn, username, name, 
+                                    hashed, email, org)
             conn.commit()
     
         except IntegrityError as err:
@@ -196,7 +201,8 @@ def signup():
 
         # set cookie
         resp = make_response(redirect(url_for('index')))
-        resp.set_cookie('logged_in', "True", expires = datetime.now()+timedelta(days=30))
+        resp.set_cookie('logged_in', "True", 
+                        expires = datetime.now()+timedelta(days=30))
         return resp
 
 @app.route('/login/', methods = ["POST"])
@@ -236,7 +242,8 @@ def login():
 
 
             resp = make_response(redirect(url_for('index')))
-            resp.set_cookie('logged_in', "True", expires=datetime.now() + timedelta(days=30))
+            resp.set_cookie('logged_in', "True", 
+                            expires=datetime.now() + timedelta(days=30))
             return resp
 
         else:
@@ -246,7 +253,8 @@ def login():
 
 @app.route('/login_page/')
 def login_page():
-    """Once user is logged in and has a session redirects them to home page """
+    """Once user is logged in and has a session 
+        redirects them to home page """
     if session.get('logged_in'):
         return redirect(url_for('index'))
 
@@ -355,7 +363,7 @@ def create_post():
                            page_title = 'Create a Post',
                            tags=tags,
                            today=date.today().isoformat())
-    
+
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
     """Displays file"""
@@ -412,16 +420,19 @@ def edit_post(post_id):
 
             # get ids of selected existing tags
             for tag in selected_tags:
-                if tag.strip():
-                    tag_id = query.get_tag_id(conn, tag.strip())
+                tag = tag.strip().lower()
+
+                if tag:
+                    tag_id = query.get_tag_id(conn, tag)
 
                     if tag_id is None:
-                        tag_id = query.create_tag(conn, tag.strip())
+                        tag_id = query.create_tag(conn, tag)
 
                     tag_ids.add(tag_id)
 
             # update post
-            query.update_post(conn, title, description, exp_date, public, post_id, uid)
+            query.update_post(conn, title, description,
+                              exp_date, public, post_id, uid)
 
             # remove previous tag associations in db
             query.remove_post_tags(conn, post_id)
@@ -480,11 +491,11 @@ def delete_post(post_id):
         flash('Post deleted successfully')
         return redirect(url_for('profile'))
 
-
 @app.route('/unsave/<int:post_id>', methods=['POST'])
 def unsave_post(post_id):
     """Checks that user is logged in, if not redirects. 
-        Allows user to unsave saved post and removes from their saved table and page."""
+        Allows user to unsave saved post 
+        and removes from their saved table and page."""
     if not session.get('logged_in'):
             flash('Please log in first.')
             return redirect(url_for('login_page'))
@@ -506,7 +517,8 @@ def unsave_post(post_id):
     
 @app.route('/saved/', methods = ['GET'])
 def saved_posts():
-    """Checks if user is logged in, if not redirects. Gets all post user has saved."""
+    """Checks if user is logged in, if not redirects. 
+        Gets all post user has saved."""
     #checks if logged in
     if not session.get('logged_in'):
         flash("Please log in first.")

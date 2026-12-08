@@ -17,27 +17,44 @@
             <button id="leftBtn">&larr; Skip</button>
 
             {% for p in post %}
-            <div class="post-slide {% if not loop.first %}hidden{% endif %}" data-post-id="{{ p.post_id }}">
-                <div class="indpost">
-                    <h2>{{ p.title }}</h2>
-                    <p>Posted by: {{ p.username }}</p>
-    
-                    {% if p.file_name %}
-                    <img src="{{ url_for('uploaded_file', filename=p.file_name) }}"
-                        alt="{{ p.title }}">
-                    {% endif %}
+                <div class="post-slide {% if not loop.first %}hidden{% endif %}"
+                     data-post-id="{{ p.post_id }}">
+                    <div class="indpost">
+                        <h2>{{ p.title }}</h2>
 
-                    {% if p.description and p.description.strip() %}
-                        <p class="description">{{ p.description }}</p>
-                    {% endif %}
-                    
-                    {% if p.tags %}
-                        <p>Tags: {{p.tags }}</p>
-                    {% endif %}
+                        <p class="post-author">
+                            Posted by: {{ p.username }}
+                        </p>
 
-                    <p>Expires on: {{ p.exp_date }}</p>
+                        {% if p.file_name %}
+                            <img src="{{ url_for('uploaded_file',
+                                                 filename=p.file_name) }}"
+                                 alt="{{ p.title }}">
+
+                            <a href="{{ url_for('uploaded_file',
+                                                filename=p.file_name) }}"
+                               target="_blank">
+                                Open image
+                            </a>
+                        {% endif %}
+
+                        {% if p.description and p.description.strip() %}
+                            <p class="description">{{ p.description }}</p>
+                        {% endif %}
+
+                        {% if p.tags %}
+                            <div class="post-tags">
+                                {% for tag in p.tags.split(',') %}
+                                    <span class="tag-pill">
+                                        {{ tag.strip() }}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <p class="post-date">Date: {{ p.exp_date }}</p>
+                    </div>
                 </div>
-            </div>
             {% endfor %}
 
             <!--Saves the post if users are logged in-->
@@ -46,9 +63,13 @@
             {% endif %}
 
         </div>
-        <p id="empty-msg" class="hidden">No more unseen, unexpired posts right now!</p>
+        <p id="empty-msg" class="hidden">
+            No more unseen, unexpired posts right now!
+        </p>
     {% else %}
-        <p id="empty-msg">No more unseen, unexpired posts right now!</p>
+        <p id="empty-msg">
+            No more unseen, unexpired posts right now!
+        </p>
     {% endif %}
 </div>
 
@@ -58,13 +79,16 @@
         const leftBtn = document.getElementById('leftBtn');
         const rightBtn = document.getElementById('rightBtn');
         const emptyMsg = document.getElementById('empty-msg');
-        const slides = Array.from(document.querySelectorAll('.post-slide'));
+        const slides = Array.from(
+            document.querySelectorAll('.post-slide')
+        );
         if (!slides.length || !leftBtn ) return;
         let current = 0;
 
         function showNextSlide() {
             const currentSlide = slides[current];
-            currentSlide.classList.add('hidden'); //makes current post invisible
+            //makes current post invisible
+            currentSlide.classList.add('hidden');
             currentSlide.remove();
             slides.splice(current, 1);
 
@@ -114,7 +138,7 @@
             leftBtn.addEventListener('click', showNextSlide);
         }
 
-        })();
+    })();
 
 </script>
 
