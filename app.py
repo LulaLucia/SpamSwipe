@@ -60,8 +60,29 @@ def index():
                   SELECT 1 FROM seen WHERE post.post_id = seen.post_id AND seen.uid = %s )
             ORDER BY post_id DESC ''', [uid])
         post = curs.fetchall()
-        return render_template('main.html', page_title='Home', username=session.get('username'), post = post)
-    else: 
+
+        curs.execute('''
+            SELECT t.tag_id, t.tag_name FROM followed_tags ft
+            JOIN tag t ON ft.tag_id = t.tag_id WHERE ft.uid = %s
+            ORDER BY t.tag_name ASC
+        ''', [uid])
+        followedtags = curs.fetchall()
+
+        feeds = {'Main': post}
+        for tag in followedtags:
+            curs.execute('''
+                SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name FROM post p
+                JOIN post_tag pt ON p.post_id = pt.post_id 
+                WHERE pt.tag_id = %s
+                AND (p.exp_date IS NULL OR p.exp_date >= CURDATE())
+                AND NOT EXISTS (
+                    SELECT 1 FROM seen s WHERE p.post_id = s.post_id AND s.uid = %s)
+                ORDER BY p.post_id DESC
+            ''', [tag['tag_id'], uid])
+            feeds[tag['tag_name']] = curs.fetchall()
+
+        return render_template('main.html', page_title='Home', username=session.get('username'), post=post, followedtags=followedtags, feeds=feeds)
+    else:
         return redirect(url_for('login_page'))
 
 @app.route('/about/')
