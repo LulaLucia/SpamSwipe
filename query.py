@@ -71,13 +71,13 @@ def get_posts(conn):
     '''selects all posts & info from db'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id, post.title,
-         post.description, post.exp_date, post.public,
-          post.file_name, post.uid,
-           group_concat(tag.tag_name separator ',') as tags
+            post.description, post.exp_date, post.public,
+            post.file_name, post.uid,
+            group_concat(tag.tag_name separator ',') as tags
             from post 
             left join post_tag using (post_id)
-             left join tag using (tag_id)
-              group by post.post_id;''')
+            left join tag using (tag_id)
+            group by post.post_id''')
         return curs.fetchall()
 
 def get_user_posts(conn, uid):
@@ -91,7 +91,8 @@ def get_user_posts(conn, uid):
             left join post_tag using (post_id)
             left join tag using (tag_id)
             where post.uid = %s
-            group by post.post_id''', [uid])
+            group by post.post_id
+            order by post.exp_date asc''', [uid])
         return curs.fetchall()
 
 def get_feed_posts(conn,uid):
@@ -275,6 +276,7 @@ def get_saved_posts(conn, uid):
                         on post_tag.tag_id = tag.tag_id
                     where saved.uid = %s
                     group by post.post_id
+                    order by post.exp_date asc
                     ''', [uid])
         return curs.fetchall()
 
@@ -308,7 +310,6 @@ def mark_seen(conn, uid, post_id):
 
         return already_seen
     
-
 # file helper functions
 def get_filename(conn, post_id, uid):
     '''gets filename of a user's post'''
