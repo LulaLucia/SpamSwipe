@@ -50,9 +50,11 @@
 
             {% if p.tags %}
                 <div class="post-tags">
-                    {% for tag in p.tags.split(',') %}
-                        <span class="tag-pill">{{ tag.strip() }}</span>
-                    {% endfor %}
+                {% for tag in p.tags.split(', ') %}
+                    <a class="tag-btn" 
+                    href="{{ url_for('tag_info', tag_name=tag) }}">
+                    {{ tag }}</a>
+                {% endfor %}
                 </div>
             {% endif %}
 

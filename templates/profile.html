@@ -24,21 +24,25 @@ Displays logged in user profile information and post they have created.-->
         {% endif %}
     </p>
 </div>
-    <div class="tags">
-        <p><strong>Followed Tags: </strong></p>
-        {% if tags%}
-            <ul>
-                {%for tag in tags%}
-                    <li>{{tag.tag_name}}</li>
-                {%endfor%}
-            </ul>
-        {% else %}
-            <p>No followed tags yet. 
-                <a href="{{ url_for('followtags') }}">Explore tags</a>
-                to personalize your feed.
-            </p>
-        {%endif%}
-    </div>
+<div class="tags">
+    <p><strong>Followed Tags:</strong></p>
+
+    {% if tags %}
+        <div class="post-tags">
+            {% for tag in tags %}
+                <a class="tag-btn" 
+                   href="{{ url_for('tag_info', tag_name=tag.tag_name) }}">
+                    {{ tag.tag_name }}
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No followed tags yet.
+            <a href="{{ url_for('followtags') }}">Explore tags</a>
+            to personalize your feed.
+        </p>
+    {% endif %}
+</div>
 </div>
 
 
@@ -65,9 +69,11 @@ Displays logged in user profile information and post they have created.-->
 
             {% if p.tags %}
                 <div class="post-tags">
-                    {% for tag in p.tags.split(',') %}
-                        <span class="tag-pill">{{ tag.strip() }}</span>
-                    {% endfor %}
+                {% for tag in p.tags.split(', ') %}
+                    <a class="tag-btn" 
+                    href="{{ url_for('tag_info', tag_name=tag) }}">
+                    {{ tag }}</a>
+                {% endfor %}
                 </div>
             {% endif %}
 
