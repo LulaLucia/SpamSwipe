@@ -127,6 +127,49 @@ def followtags():
     return render_template('followtags.html', page_title='Follow Tags', 
                            tags = tags, followed = followed)
 
+@app.route('/tag_info/<tag_name>', methods=['GET', 'POST'])
+def tag_info(tag_name):
+    """Checks if user is logged in &
+        shows public & private posts with specific tag,
+        only public if not logged in.
+        Lets logged in users follow this tag.
+        """
+    following = False
+    
+    with dbi.connect() as conn:
+        if session.get('logged_in'):
+            uid = session['uid']
+            tag_id = query.get_tag_id(conn, tag_name)
+
+            if request.method == 'POST':
+                action = request.form.get('action')
+
+                if action == 'follow':
+                    query.add_followed_tag(conn, uid, tag_id)
+                    conn.commit()
+                    flash('Tag followed')
+
+                elif action == 'unfollow':
+                    query.remove_followed_tag(conn, uid, tag_id)
+                    conn.commit()
+                    flash('Tag unfollowed')
+                    
+                return redirect(url_for('tag_info', tag_name=tag_name))
+
+            followed = query.get_followed_tag_ids(conn, uid)
+            following = tag_id in followed
+
+            posts = query.get_all_tag_posts(conn, tag_name)
+
+        else:
+            posts = query.get_public_tag_posts(conn, tag_name)
+
+    return render_template('tag_info.html', 
+                           page_title = tag_name,
+                           tag_name=tag_name,
+                           posts=posts,
+                           following=following)
+
 @app.route('/profile/')
 def profile(): 
     """Checks if user is logged in. 
@@ -144,7 +187,7 @@ def profile():
         # user info
         user = query.get_user_info(conn, uid)
 
-        # get user's posts and followed tags
+        # get user's posts 
         post = query.get_user_posts(conn, uid)
 
         # get the tags the user follows

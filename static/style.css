@@ -697,3 +697,26 @@ h1, h2, h3 {
         font-size: 0.85em;
     }
 }
+
+.follow-form {
+    text-align: center;
+    margin: 15px 0 25px;
+}
+
+.follow-btn {
+    background-color: #faf8f2;
+    color: #492509;
+    border: 2px solid #492509;
+    border-radius: 20px;
+    padding: 8px 24px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.follow-btn:hover {
+    background-color: #492509;
+    color: #faf8f2;
+}

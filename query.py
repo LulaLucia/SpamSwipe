@@ -225,13 +225,19 @@ def get_followed_tags(conn, uid):
             from tag
             inner join followed_tags using (tag_id)
             where followed_tags.uid = %s''', [uid])
-
         return curs.fetchall()
 
 def remove_followed_tags(conn, uid):
         '''remove a followed tag'''
         with dbi.cursor(conn) as curs:
             curs.execute('''delete from followed_tags where uid = %s''',[uid])
+
+def remove_followed_tag(conn, uid, tag_id):
+    '''remove one followed tag - for tag_info pages'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''delete from followed_tags
+            where uid = %s and tag_id = %s''',
+            [uid, tag_id])
 
 def add_followed_tag(conn, uid, tag_id):
     '''follow a new tag'''
@@ -247,6 +253,51 @@ def get_followed_tag_ids(conn, uid):
             from followed_tags
             where uid = %s''', [uid])
         return [row['tag_id'] for row in curs.fetchall()]
+
+def get_public_tag_posts(conn, tag_name):
+    '''gets private & public posts with this tag using tag_id'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post.post_id, post.title,
+            post.description, post.exp_date, post.file_name,
+            user.username,
+            group_concat(tag.tag_name separator ', ') as tags
+            from post
+            join user on post.uid = user.uid
+            left join post_tag using (post_id)
+            left join tag using (tag_id)
+            where post.public = 1
+            and (post.exp_date is null or exp_date >= curdate())
+            and post.post_id in (
+                select post_tag.post_id
+                from post_tag
+                join tag using (tag_id)
+                where tag.tag_name = %s
+            )
+            group by post.post_id
+            order by exp_date asc''', [tag_name])
+        return curs.fetchall()
+
+def get_all_tag_posts(conn, tag_name):
+    '''gets private & public posts with this tag using tag_id'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post.post_id, post.title,
+                    post.description, post.exp_date, post.file_name,
+                    user.username,
+                    group_concat(tag.tag_name separator ', ') as tags
+                    from post
+                    join user on post.uid = user.uid
+                    left join post_tag using (post_id)
+                    left join tag using (tag_id)
+                    where (post.exp_date is null or exp_date >= curdate())
+                    and post.post_id in (
+                        select post_tag.post_id
+                        from post_tag
+                        join tag using (tag_id)
+                        where tag.tag_name = %s
+                    )
+                    group by post.post_id
+                    order by post.exp_date asc''', [tag_name])
+        return curs.fetchall()
 
 
 # ==============================================================================

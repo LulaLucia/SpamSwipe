@@ -1,0 +1,68 @@
+<!-- December 14, 2026
+ Lula, Meleny, Polina 
+ Displays all posts with this tag and lets user follow it -->
+
+{% extends "base.html" %}
+
+{% block main_content %}
+
+<h1>{{ tag_name }}</h1>
+
+<!--displays posts-->
+{% if session.get('logged_in') %}
+    <form class="follow-form"
+          action="{{ url_for('tag_info', tag_name=tag_name) }}"
+          method="POST">
+
+        {% if following %}
+            <button class="follow-btn" type="submit"
+                    name="action" value="unfollow">
+                Unfollow
+            </button>
+        {% else %}
+            <button class="follow-btn" type="submit"
+                    name="action" value="follow">
+                Follow
+            </button>
+        {% endif %}
+
+    </form>
+{% endif %}
+
+{% if posts %}
+<div class="postgrid">
+    {% for p in posts %}
+        <div class="post">
+            <h2>{{ p.title }}</h2>
+            <p>Posted by: {{ p.username }}</p>
+
+            {% if p.file_name %}
+                <img src="{{ url_for('uploaded_file', filename = p.file_name) }}"
+                alt="{{ p.title }}">
+                <a href="{{ url_for('uploaded_file', filename=p.file_name) }}"
+                target="_blank">
+                Open image</a>  
+            {% endif %}
+
+            {% if p.description and p.description.strip() %}
+                <p class="description">{{ p.description }}</p>
+            {% endif %}
+
+            {% if p.tags %}
+                <div class="post-tags">
+                    {% for tag in p.tags.split(',') %}
+                        <span class="tag-pill">{{ tag.strip() }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <p class="post-date"> Date: {{ p.exp_date }}</p>
+
+        </div>
+    {% endfor %}
+</div>
+{% else %}
+    <p>No posts with this tag yet!</p>
+{% endif %}
+
+{% endblock %}
