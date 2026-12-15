@@ -92,6 +92,32 @@ def index():
     else:
         return redirect(url_for('login_page'))
 
+@app.route('/search/')
+def search_post():
+    if not session.get('logged_in'):
+        flash('Please log in first.')
+        return redirect(url_for('login_page'))
+
+    search_req = request.args.get('query', '').strip()
+
+    with dbi.connect() as conn:
+        posts = query.search_post(conn, search_req)
+
+    return render_template('search.html', page_title = "Search Results", posts = posts, search_req = search_req)
+
+@app.route('/save_search_post/', methods = ['POST'])
+def save_search_post():
+    """Allows user to save post on the search page"""
+    uid = session.get('uid')
+    post_id = request.form.get('post_id')
+
+    with dbi.connect() as conn:
+        query.save_post(conn, uid, post_id)
+        conn.commit()
+
+    flash('Post saved!')
+    return redirect(request.referrer)
+
 @app.route('/about/')
 def about():
     """Displays about us page"""
@@ -195,6 +221,58 @@ def profile():
 
     return render_template('profile.html', page_title='Profile', 
                            user = user, post = post, tags = tags)
+
+@app.route('/editprofile/', methods = ['GET', 'POST'])
+def editprofile():
+    """Allows user to edit profile information"""
+    if not session.get('logged_in'):
+        flash('Please log in first.')
+        return redirect(url_for('login_page'))
+
+    uid = session.get('uid')
+
+    with dbi.connect() as conn:
+        # check if post exists, get post info
+        profile = query.get_user_info(conn, uid)
+
+        if profile is None:
+            flash('Profile not found.')
+            return redirect(url_for('profile'))
+
+        if request.method == 'POST':
+            # fetch updated information
+            username = request.form.get('new-username')
+            name = request.form.get('new-name')
+            email = request.form.get('new-email')
+            password1 = request.form.get('new-password1')
+            password2 = request.form.get('new-password2')
+            if request.form.get('new-org'):
+                org_acct = 1
+            else:
+                org_acct = 0
+
+            if not email.lower().endswith('@wellesley.edu'):
+                flash('student email is required')
+                return redirect(url_for('editprofile'))
+
+            if password1 != password2:
+                flash('Passwords do not match.')
+                return redirect(url_for('editprofile'))
+
+            hashed = pwd_context.hash(password1)
+            
+            # update profile info
+            query.update_user_info(conn, username, name, email, hashed, org_acct, uid)
+
+            conn.commit()
+
+            session['username'] = username
+
+            flash('Profile updated successfully!')
+            return redirect(url_for('profile'))
+        
+
+    return render_template('editprofile.html', page_title='Edit Profile', profile = profile)
 
 @app.route('/signup/', methods = ["POST"])
 def signup():

@@ -36,29 +36,6 @@ base html template for web page structure-->
 {% endblock %}
 
 
-<!-- block template for search form "/query" (with css to put it in a box)
-{% block search_form %}
-
-<div class="search-form-box">
-  <form action="/query" method="GET"> 
-
-    <div class="form-group">
-      <label for="query">Search by title, tag, username, or description:</label>
-      <input type="text" id="query" name="query" required>
-    </div>
-
-    <div class="form-group">
-      <button type="submit">Submit</button>    
-    </div>
-</form>
-
-<br>
-<br>
-{% endblock %}
-</div>
-  -->
-
-
 {% with messages = get_flashed_messages() %}
 {% if messages %}
 <div id="messages">

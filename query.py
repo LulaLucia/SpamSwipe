@@ -43,6 +43,20 @@ def get_user_info(conn, uid):
         user = curs.fetchone()
     return user
 
+def update_user_info(conn, username, name, email, password, org_acct, uid):
+    '''update user profile information in db'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''update user
+                    set username = %s, name = %s, 
+                    email = %s, password = %s, org_acct = %s
+                    where uid = %s''', [username, 
+                                        name, 
+                                        email,
+                                        password, 
+                                        org_acct, 
+                                        uid]
+                                        )
+
 
 # ==============================================================================
 # post helper functions
@@ -161,6 +175,28 @@ def get_public_posts(conn):
             and (post.exp_date is null or exp_date >= curdate())
             group by post.post_id
             order by post.post_id desc''')
+        return curs.fetchall()
+
+def search_post(conn, search_req):
+    """search through post using query"""
+    search = f'%{search_req}%'
+
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select p.post_id, p.title, p.description, p.exp_date,
+        p.file_name, u.username,
+        group_concat(distinct t.tag_name separator ', ') as tags
+        from post p
+        inner join user u on p.uid = u.uid
+        left join post_tag pt on p.post_id = pt.post_id
+        left join tag t on pt.tag_id = t.tag_id
+        where
+            p.title like %s
+            or p.description like %s
+            or u.username like %s
+            or t.tag_name like %s
+        group by p.post_id
+        order by p.post_id desc''', [search, search, search, search])
+
         return curs.fetchall()
 
 

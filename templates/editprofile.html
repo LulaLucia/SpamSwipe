@@ -1,0 +1,32 @@
+<!-- decemeber 14, 2026
+ Lula, Meleny, Polina 
+Allows user to edit profile information-->
+
+{% extends "base.html" %}
+
+{% block main_content %}
+
+<h1>Edit Profile</h1>
+<form class="post-form" action="{{url_for('editprofile')}}" method="POST">
+    <fieldset>
+        <legend>Profile Information</legend>
+        <label for="new-username">Username:</label>  
+        <input type="text" id="new-username" name="new-username" required style="display:block" value = "{{profile.username}}">
+        <label for="new-name">Name:</label>
+        <input type="text" id="new-name" name="new-name" required style="display:block" value = "{{profile.name}}">
+        <label for="new-email">Email:</label>
+        <input type="text" id="new-email" name="new-email" required style="display:block" value = {{profile.email}}>
+        <label for="new-password">Password:</label>
+        <input type="password" id="new-password" name="new-password1">
+        <label for="new-password2">Confirm Password:</label>
+        <input type="password" id="new-password2" name="new-password2">
+        <label for="new-org">Is this an organization account?</label>
+        <input type="checkbox" id="new-org" name="new-org" {% if profile.org_acct %}checked{% endif %}>
+        <br><br>
+        <input type="submit" value="Update Profile" style="display:block">
+    </fieldset>
+
+</form>
+
+
+{% endblock %}

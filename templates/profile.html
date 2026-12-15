@@ -23,6 +23,7 @@ Displays logged in user profile information and post they have created.-->
             Student
         {% endif %}
     </p>
+    <a href="{{ url_for('editprofile') }}" class="edit-btn">Edit Profile</a>
 </div>
 <div class="tags">
     <p><strong>Followed Tags:</strong></p>
@@ -43,6 +44,21 @@ Displays logged in user profile information and post they have created.-->
         </p>
     {% endif %}
 </div>
+    <div class="tags">
+        <p><strong>Followed Tags: </strong></p>
+        {% if tags%}
+            <ul>
+                {%for tag in tags%}
+                    <li>{{tag.tag_name}}</li>
+                {%endfor%}
+            </ul>
+        {% else %}
+            <p>No followed tags yet. 
+                <a href="{{ url_for('followtags') }}">Explore tags</a>
+                to personalize your feed.
+            </p>
+        {%endif%}
+    </div>
 </div>
 
 
