@@ -81,11 +81,12 @@
 
                         {% if p.tags %}
                             <div class="post-tags">
-                            {% for tag in p.tags.split(', ') %}
-                                <a class="tag-btn" 
-                                href="{{ url_for('tag_info', tag_name=tag) }}">
-                                {{ tag }}</a>
-                            {% endfor %}
+                                {% for tag in p.tags.split(',') %}
+                                    <a class="tag-btn"
+                                    href="{{ url_for('tag_info', tag_name=tag.strip()) }}">
+                                    {{ tag.strip() }}
+                                    </a>
+                                {% endfor %}
                             </div>
                         {% endif %}
 
