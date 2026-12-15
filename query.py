@@ -196,7 +196,7 @@ def search_post(conn, search_req):
             or u.username like %s
             or t.tag_name like %s
         group by p.post_id
-        order by p.post_id desc''', [search, search, search, search])
+        order by p.exp_date asc''', [search, search, search, search])
         return curs.fetchall()
 
 def get_public_tag_posts(conn, tag_name):

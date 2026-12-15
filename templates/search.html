@@ -24,8 +24,8 @@
 
 <br>
 <br>
-{% endblock %}
 </div>
+{% endblock %}
 
 <h1>Search Results</h1>
 
@@ -35,7 +35,11 @@
     {% for p in posts %}
         <div class="post">
             <h2>{{ p.title }}</h2>
-            <p>Posted by: {{ p.username }}</p>
+            <p>Posted by: {{ p.username }}
+                {% if p.org_acct %}
+                    <span class="org-badge">✓ Org</span>
+                {% endif %}
+            </p>
 
             {% if p.file_name %}
                 <img src="{{ url_for('uploaded_file', filename = p.file_name) }}"
@@ -52,12 +56,16 @@
             {% if p.tags %}
                 <div class="post-tags">
                     {% for tag in p.tags.split(',') %}
-                        <span class="tag-pill">{{ tag.strip() }}</span>
+                        <a class="tag-btn"
+                            href="{{ url_for('tag_info', tag_name=tag.strip()) }}">
+                            {{ tag.strip() }}</a>
                     {% endfor %}
                 </div>
             {% endif %}
 
-            <p class="post-date"> Date: {{ p.exp_date }}</p>
+            <p class="post-date">
+                Date &amp; Time: {{ p.exp_date.strftime('%b %d, %Y at %I:%M %p') }}
+            </p>
 
              <!-- form to save post -->
               <div class="post-actions">

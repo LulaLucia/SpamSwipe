@@ -134,7 +134,7 @@ nav a:focus {
     background-color: #FFEBFA;
     max-width: 800px;
     border-radius: 40px;
-    margin: 0 auto 20px; 
+    margin: 20px auto 20px; 
 
     display: flex;
     justify-content: center;
@@ -298,12 +298,32 @@ caption {
     color: #481f01;
 }
 
-.alltags {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px 30px;
+.tags-form .alltags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     list-style: none;
-    padding: 20px;
+    padding-left: 40px;
+}
+
+.tags-form .alltags li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tags-form .alltags input {
+    margin: 0;
+    cursor: pointer;
+}
+
+.tags-form .alltags a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.tags-form .alltags a:hover {
+    text-decoration: underline;
 }
 
 .alltags input[type="checkbox"] {
@@ -782,4 +802,18 @@ h1, h2, h3 {
 .save-btn:hover {
     background-color: #75451f;
     color: #FAF9F6;
+}
+
+.search-form-box button {
+    background-color: #542b0d;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.search-form-box button:hover {
+    background-color: #754520;
 }

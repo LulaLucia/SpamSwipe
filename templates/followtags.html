@@ -2,7 +2,7 @@
  Lula, Meleny, Polina 
  temp follow tags page-->
 
- {% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block main_content %}
 
@@ -11,20 +11,25 @@
 <form class="tags-form" method="POST">
     <fieldset>
         <legend>Select tags to follow</legend>
-        <ul class = "alltags">
+
+        <ul class="alltags">
             {% for tag in tags %}
-                <li>
-                    <label>
-                        <input type="checkbox" name="tag_id" value="{{tag.tag_id}}" 
+                <li class="tag-btn">
+                    <input type="checkbox" name="tag_id"
+                        value="{{ tag.tag_id }}"
+                        aria-label="Follow {{ tag.tag_name }}"
                         {% if tag.tag_id in followed %}checked{% endif %}>
-                        {{ tag.tag_name }}
-                    </label>
+
+                    <a href="{{ url_for('tag_info', tag_name=tag.tag_name) }}">
+                        {{ tag.tag_name }}</a>
                 </li>
             {% endfor %}
         </ul>
+        <br><br>
+
         <button type="submit">Update Followed Tags</button>
 
     </fieldset>
-
 </form>
+
 {% endblock %}
