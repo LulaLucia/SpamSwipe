@@ -161,11 +161,13 @@ def tag_info(tag_name):
         Lets logged in users follow this tag.
         """
     following = False
+    saved_ids = []
     
     with dbi.connect() as conn:
         if session.get('logged_in'):
             uid = session['uid']
             tag_id = query.get_tag_id(conn, tag_name)
+            saved_ids = query.get_saved_post_ids(conn, uid)
 
             if request.method == 'POST':
                 action = request.form.get('action')
@@ -179,6 +181,20 @@ def tag_info(tag_name):
                     query.remove_followed_tag(conn, uid, tag_id)
                     conn.commit()
                     flash('Tag unfollowed')
+
+                elif action == 'save':
+                    post_id = request.form.get('post_id', type=int)
+                    if post_id is not None and query.get_valid_post(conn, post_id):
+                        query.save_post(conn, uid, post_id)
+                        conn.commit()
+                        flash('Post saved!')
+
+                elif action == 'unsave':
+                    post_id = request.form.get('post_id', type=int)
+                    if post_id is not None:
+                        query.unsave_post(conn, post_id, uid)
+                        conn.commit()
+                        flash('Post unsaved!')
                     
                 return redirect(url_for('tag_info', tag_name=tag_name))
 
@@ -194,7 +210,8 @@ def tag_info(tag_name):
                            page_title = tag_name,
                            tag_name=tag_name,
                            posts=posts,
-                           following=following)
+                           following=following,
+                           saved_ids = saved_ids)
 
 @app.route('/profile/')
 def profile(): 

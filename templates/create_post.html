@@ -44,11 +44,11 @@ Create post page where logged in user is able to fill out a form to create a new
   </fieldset>
 
   <fieldset>
-    <legend>Event Details</legend>
+    <legend>Time & Date</legend>
 
     <div class="form-field">
       <label for="exp_date">Event Date:</label>
-      <input type="date" id="exp_date" name="exp_date" min="{{ today }}" 
+      <input type="datetime-local" id="exp_date" name="exp_date" min="{{ today }}" 
         required>
         <p>* Your post will expire at the end of this date.</p>
     </div>
@@ -56,7 +56,7 @@ Create post page where logged in user is able to fill out a form to create a new
   </fieldset>
 
   <fieldset>
-    <legend>Add Tags:</legend>
+    <legend>Add Tags</legend>
 
     <div class="form-field">
       <label for="tag1">Tag 1:</label>

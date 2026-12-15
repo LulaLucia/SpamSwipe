@@ -744,3 +744,42 @@ h1, h2, h3 {
     background-color: #492509;
     color: #faf8f2;
 }
+
+.org-badge {
+    display: inline-block;
+    background-color: #f4dfc9;
+    color: #542b0d;
+    border: 1px solid #895d38;
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 0.75em;
+    font-weight: bold;
+    margin-left: 4px;
+}
+
+.save-form {
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.save-btn {
+    background-color: transparent;
+    color: #542b0d;
+    border: 1px solid #542b0d;
+    border-radius: 6px;
+    padding: 8px 18px;
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.save-btn[value="unsave"] {
+    background-color: #542b0d;
+    color: #FAF9F6;
+}
+
+.save-btn:hover {
+    background-color: #75451f;
+    color: #FAF9F6;
+}

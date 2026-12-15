@@ -50,12 +50,13 @@ Allows user to fill out a form to edit post they have created.-->
     </fieldset>
 
     <fieldset>
-        <legend>Event Details</legend>
+        <legend>Time & Date</legend>
 
         <div class="form-field">
             <label for="exp_date">Event Date:</label>
-            <input type="date" id="exp_date" name="exp_date"
-                   value="{{ post.exp_date }}" min="{{ today }}"
+            <input type="datetime-local" id="exp_date" name="exp_date"
+                   value="{{ post.exp_date.strftime('%Y-%m-%dT%H:%M') 
+                   if post.exp_date else '' }}" min="{{ today }}"
                    required>
 
             <p>Your post will expire at the end of this date.</p>

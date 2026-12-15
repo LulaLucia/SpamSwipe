@@ -78,7 +78,11 @@ Displays logged in user profile information and post they have created.-->
                 </div>
             {% endif %}
 
-            <p class="post-date"> Date: {{ p.exp_date }}</p>
+            {% if p.exp_date %}
+                <p class="post-date">
+                {{ p.exp_date.strftime('%b %d, %Y at %I:%M %p') }}
+                </p>
+            {% endif %}
 
             <!-- buttons to edit or delete post -->
              <div class="post-actions">

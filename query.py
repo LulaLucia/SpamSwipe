@@ -113,7 +113,8 @@ def get_feed_posts(conn,uid):
     '''get unseen, unexpired, private and/or public posts for main feed'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute(''' select post.post_id,
-            post.title, post.uid, post.description, user.username,
+            post.title, post.uid, post.description, 
+            user.username, user.org_acct,
             post.exp_date, post.file_name,
             group_concat(tag.tag_name separator ', ') as tags 
             from post
@@ -165,7 +166,7 @@ def get_public_posts(conn):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id, post.title,
             post.description, post.exp_date, post.file_name,
-            user.username,
+            user.username, user.org_acct,
             group_concat(tag.tag_name separator ', ') as tags
             from post
             join user on post.uid = user.uid
@@ -183,7 +184,7 @@ def search_post(conn, search_req):
 
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select p.post_id, p.title, p.description, p.exp_date,
-        p.file_name, u.username,
+        p.file_name, u.username, u.org_acct,
         group_concat(distinct t.tag_name separator ', ') as tags
         from post p
         inner join user u on p.uid = u.uid
@@ -196,7 +197,51 @@ def search_post(conn, search_req):
             or t.tag_name like %s
         group by p.post_id
         order by p.post_id desc''', [search, search, search, search])
+        return curs.fetchall()
 
+def get_public_tag_posts(conn, tag_name):
+    '''gets private & public posts with this tag using tag_id'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post.post_id, post.title,
+            post.description, post.exp_date, post.file_name,
+            user.username, user.org_acct,
+            group_concat(tag.tag_name separator ', ') as tags
+            from post
+            join user on post.uid = user.uid
+            left join post_tag using (post_id)
+            left join tag using (tag_id)
+            where post.public = 1
+            and (post.exp_date is null or exp_date >= curdate())
+            and post.post_id in (
+                select post_tag.post_id
+                from post_tag
+                join tag using (tag_id)
+                where tag.tag_name = %s
+            )
+            group by post.post_id
+            order by exp_date asc''', [tag_name])
+        return curs.fetchall()
+
+def get_all_tag_posts(conn, tag_name):
+    '''gets private & public posts with this tag using tag_id'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post.post_id, post.title,
+                    post.description, post.exp_date, post.file_name,
+                    user.username, user.org_acct,
+                    group_concat(tag.tag_name separator ', ') as tags
+                    from post
+                    join user on post.uid = user.uid
+                    left join post_tag using (post_id)
+                    left join tag using (tag_id)
+                    where (post.exp_date is null or exp_date >= curdate())
+                    and post.post_id in (
+                        select post_tag.post_id
+                        from post_tag
+                        join tag using (tag_id)
+                        where tag.tag_name = %s
+                    )
+                    group by post.post_id
+                    order by post.exp_date asc''', [tag_name])
         return curs.fetchall()
 
 
@@ -290,51 +335,6 @@ def get_followed_tag_ids(conn, uid):
             where uid = %s''', [uid])
         return [row['tag_id'] for row in curs.fetchall()]
 
-def get_public_tag_posts(conn, tag_name):
-    '''gets private & public posts with this tag using tag_id'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''select post.post_id, post.title,
-            post.description, post.exp_date, post.file_name,
-            user.username,
-            group_concat(tag.tag_name separator ', ') as tags
-            from post
-            join user on post.uid = user.uid
-            left join post_tag using (post_id)
-            left join tag using (tag_id)
-            where post.public = 1
-            and (post.exp_date is null or exp_date >= curdate())
-            and post.post_id in (
-                select post_tag.post_id
-                from post_tag
-                join tag using (tag_id)
-                where tag.tag_name = %s
-            )
-            group by post.post_id
-            order by exp_date asc''', [tag_name])
-        return curs.fetchall()
-
-def get_all_tag_posts(conn, tag_name):
-    '''gets private & public posts with this tag using tag_id'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''select post.post_id, post.title,
-                    post.description, post.exp_date, post.file_name,
-                    user.username,
-                    group_concat(tag.tag_name separator ', ') as tags
-                    from post
-                    join user on post.uid = user.uid
-                    left join post_tag using (post_id)
-                    left join tag using (tag_id)
-                    where (post.exp_date is null or exp_date >= curdate())
-                    and post.post_id in (
-                        select post_tag.post_id
-                        from post_tag
-                        join tag using (tag_id)
-                        where tag.tag_name = %s
-                    )
-                    group by post.post_id
-                    order by post.exp_date asc''', [tag_name])
-        return curs.fetchall()
-
 
 # ==============================================================================
 # saving, unsaving, and seen/useen helper functions
@@ -351,7 +351,8 @@ def get_saved_posts(conn, uid):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select post.post_id,
                 post.title, post.uid, post.description,
-                post.exp_date, post.file_name, user.username,
+                post.exp_date, post.file_name,
+                user.username, user.org_acct,
                 group_concat(tag.tag_name separator ', ') as tags
                 from post 
                 inner join user on post.uid = user.uid
@@ -366,6 +367,13 @@ def get_saved_posts(conn, uid):
                     order by post.exp_date asc
                     ''', [uid])
         return curs.fetchall()
+
+def get_saved_post_ids(conn, uid):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''select post_id
+            from saved
+            where uid = %s''', [uid])
+        return [row['post_id'] for row in curs.fetchall()]
 
 def save_post(conn, uid, post_id):
     '''saves a post if not already saved'''

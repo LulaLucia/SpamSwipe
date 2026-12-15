@@ -33,7 +33,8 @@
     <button type="button" class="tablinks active" data-tab="Main">Main</button>
     {% if followedtags %}
         {% for tag in followedtags %}
-            <button type="button" class="tablinks" data-tab="{{ tag.tag_name }}">{{ tag.tag_name }}</button>
+            <button type="button" class="tablinks" data-tab="{{ tag.tag_name }}">
+                {{ tag.tag_name }}</button>
         {% endfor %}
     {% endif %}
 </div>
@@ -53,8 +54,11 @@
                     <div class="indpost">
                         <h2>{{ p.title }}</h2>
 
-                        <p class="post-author">
-                            Posted by: {{ p.username }}
+                        <p>
+                        Posted by: {{ p.username }}
+                        {% if p.org_acct %}
+                            <span class="org-badge">✓ Org</span>
+                        {% endif %}
                         </p>
 
                         {% if p.file_name %}
@@ -83,7 +87,11 @@
                             </div>
                         {% endif %}
 
-                        <p class="post-date">Date: {{ p.exp_date }}</p>
+                        {% if p.exp_date %}
+                            <p class="post-date">
+                            {{ p.exp_date.strftime('%b %d, %Y at %I:%M %p') }}
+                            </p>
+                        {% endif %}
                     </div>
                 </div>
             {% endfor %}

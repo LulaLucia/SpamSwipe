@@ -34,7 +34,12 @@
     {% for p in posts %}
         <div class="post">
             <h2>{{ p.title }}</h2>
-            <p>Posted by: {{ p.username }}</p>
+            <p>
+            Posted by: {{ p.username }}
+            {% if p.org_acct %}
+                <span class="org-badge">✓ Org</span>
+            {% endif %}
+            </p>
 
             {% if p.file_name %}
                 <img src="{{ url_for('uploaded_file', filename = p.file_name) }}"
@@ -59,6 +64,26 @@
             {% endif %}
 
             <p class="post-date"> Date: {{ p.exp_date }}</p>
+
+            {% if session.get('logged_in') %}
+                <form class="save-form" method="POST"
+                action="{{ url_for('tag_info', tag_name=tag_name) }}">
+
+                    <input type="hidden" name="post_id" value="{{ p.post_id }}">
+
+                    {% if p.post_id in saved_ids %}
+                        <button class="save-btn" type="submit"
+                        name="action" value="unsave">
+                        Unsave
+                        </button>
+                    {% else %}
+                        <button class="save-btn" type="submit"
+                        name="action" value="save">
+                        Save
+                        </button>
+                    {% endif %}
+                </form>
+{% endif %}
 
         </div>
     {% endfor %}
