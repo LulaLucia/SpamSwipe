@@ -817,3 +817,62 @@ h1, h2, h3 {
 .search-form-box button:hover {
     background-color: #754520;
 }
+
+#feed-container {
+    overflow-x: hidden;
+}
+
+.swipe-hint {
+    text-align: center;
+    font-size: 0.9em;
+    color: #542b0d;
+    margin-bottom: 12px;
+}
+
+.post-slide {
+    position: relative;
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    will-change: transform;
+}
+
+.post-slide.dragging {
+    cursor: grabbing;
+    transition: none;
+}
+
+.post-slide img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.swipe-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 18px 42px;
+    font-size: 5rem;
+    font-weight: bold;
+    border-radius: 16px;
+    border: 8px solid;
+    background-color: #FAF9F6;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    letter-spacing: 5px;
+    white-space: nowrap;
+}
+
+.swipe-badge.save {
+    color: #2e7d32;
+    border-color: #2e7d32;
+    transform: translate(-50%, -50%) rotate(-12deg);
+}
+
+.swipe-badge.skip {
+    color: var(--color-alert);
+    border-color: var(--color-alert);
+    transform: translate(-50%, -50%) rotate(12deg);
+}

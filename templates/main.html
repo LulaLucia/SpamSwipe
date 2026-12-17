@@ -21,12 +21,10 @@
     <div class="form-group">
       <button type="submit">Submit</button>    
     </div>
-</form>
-
-<br>
-
-{% endblock %}
+  </form>
+    <br>
 </div>
+{% endblock %}
 
 <br><br><br>
 
@@ -42,127 +40,149 @@
 </div>
 
 <div id="Main" class="tabcontent">
-    <!--displays post individually, user swipes through-->
     <div id="feed-container">
         {% if post %}
+            <p class="swipe-hint">
+                {% if session.get('logged_in') %}
+                    &larr; Swipe left to skip &bull; Swipe right to save &rarr;
+                {% else %}
+                    &larr; Swipe to browse posts &rarr; (Log in to save)
+                {% endif %}
+            </p>
+
             <div class="singlepost">
-                <!--rejects the post-->
-                <button id="leftBtn" type="button">&larr; Skip</button>
+                {% for p in post %}
+                    <div class="post-slide {% if not loop.first %}hidden{% endif %}" 
+                         data-post-id="{{ p.post_id }}" data-tags="{{ p.tags or '' }}">
 
-            {% for p in post %}
-                <div class="post-slide {% if not loop.first %}hidden{% endif %}" 
-                    data-post-id="{{ p.post_id }}"  data-tags="{{ p.tags or '' }}">
+                        <span class="swipe-badge save">{% if session.get('logged_in') %}SAVE{% else %}NEXT{% endif %}</span>
+                        <span class="swipe-badge skip">SKIP</span>
 
-                    <div class="indpost">
-                        <h2>{{ p.title }}</h2>
+                        <div class="indpost">
+                            <h2>{{ p.title }}</h2>
 
-                        <p>
-                        Posted by: {{ p.username }}
-                        {% if p.org_acct %}
-                            <span class="org-badge">✓ Org</span>
-                        {% endif %}
-                        </p>
-
-                        {% if p.file_name %}
-                            <img src="{{ url_for('uploaded_file',
-                                                 filename=p.file_name) }}"
-                                 alt="{{ p.title }}">
-
-                            <a href="{{ url_for('uploaded_file',
-                                                filename=p.file_name) }}"
-                               target="_blank">
-                                Open image
-                            </a>
-                        {% endif %}
-
-                        {% if p.description and p.description.strip() %}
-                            <p class="description">{{ p.description }}</p>
-                        {% endif %}
-
-                        {% if p.tags %}
-                            <div class="post-tags">
-                                {% for tag in p.tags.split(',') %}
-                                    <a class="tag-btn"
-                                    href="{{ url_for('tag_info', tag_name=tag.strip()) }}">
-                                    {{ tag.strip() }}
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-
-                        {% if p.exp_date %}
-                            <p class="post-date">
-                            {{ p.exp_date.strftime('%b %d, %Y at %I:%M %p') }}
+                            <p>
+                                Posted by: {{ p.username }}
+                                {% if p.org_acct %}
+                                    <span class="org-badge">✓ Org</span>
+                                {% endif %}
                             </p>
-                        {% endif %}
+
+                            {% if p.file_name %}
+                                <img src="{{ url_for('uploaded_file', filename=p.file_name) }}"
+                                     alt="{{ p.title }}" draggable="false">
+
+                                <a href="{{ url_for('uploaded_file', filename=p.file_name) }}"
+                                   target="_blank">
+                                    Open image
+                                </a>
+                            {% endif %}
+
+                            {% if p.description and p.description.strip() %}
+                                <p class="description">{{ p.description }}</p>
+                            {% endif %}
+
+                            {% if p.tags %}
+                                <div class="post-tags">
+                                    {% for tag in p.tags.split(',') %}
+                                        <a class="tag-btn"
+                                           href="{{ url_for('tag_info', tag_name=tag.strip()) }}">
+                                            {{ tag.strip() }}
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% if p.exp_date %}
+                                <p class="post-date">
+                                    {{ p.exp_date.strftime('%b %d, %Y at %I:%M %p') }}
+                                </p>
+                            {% endif %}
+                        </div>
                     </div>
-                </div>
-            {% endfor %}
+                {% endfor %}
+            </div>
 
-            <!--Saves the post if users are logged in-->
-            {% if session.get('logged_in') %}
-                <button type="button" id="rightBtn">Save &rarr;</button>
-            {% endif %}
-
-        </div>
-        <p id="empty-msg" class="hidden">
-            No more unseen, unexpired posts right now!
-        </p>
-    {% else %}
-        <p id="empty-msg">
-            No more unseen, unexpired posts right now!
-        </p>
-    {% endif %}
+            <p id="empty-msg" class="hidden">
+                No more unseen, unexpired posts right now!
+            </p>
+        {% else %}
+            <p id="empty-msg">
+                No more unseen, unexpired posts right now!
+            </p>
+        {% endif %}
+    </div>
 </div>
 
 <!--javascript-->
 <script>
     (() => {
+        const IS_LOGGED_IN = "{{ 'true' if session.get('logged_in') else 'false' }}" == "true";
+        const SWIPE_THRESHOLD = 110;
+        const SAVE_URL = "{{ url_for('savepost') }}";
+        const REJECT_URL = "{{ url_for('rejected') }}";
+
         let activeTab = 'Main';
+        let isSubmitting = false;
+
         const tabButtons = Array.from(document.querySelectorAll('.tablinks'));
-        const leftBtn = document.getElementById('leftBtn');
-        const rightBtn = document.getElementById('rightBtn');
+        //const leftBtn = document.getElementById('leftBtn');
+        //const rightBtn = document.getElementById('rightBtn');
         const emptyMsg = document.getElementById('empty-msg');
-        const slides = Array.from(
-            document.querySelectorAll('.post-slide')
-        );
-        if (!slides.length || !leftBtn ) return;
+        const slides = Array.from(document.querySelectorAll('.post-slide'));
+        const swipeHint = document.querySelector('.swipe-hint');
+
+        if (!slides.length) return;
         let current = 0;
 
-        function showNextSlide() {
-            const currentSlide = slides[current];
-            if (!currentSlide) return;
-            //makes current post invisible
-            currentSlide.classList.add('hidden');
-            currentSlide.remove();
-            const slideIdx = slides.indexOf(currentSlide);
-            if (slideIdx !== -1) {
-                slides.splice(slideIdx, 1);
-            }
+        function renderCurrentCard() {
             const matching = getMatchingSlides();
+            slides.forEach((s) => s.classList.add('hidden'));
 
-            if (matching.length === 0) {
-                slides.forEach((s) => s.classList.add('hidden'));
+            if (!matching.length) {
                 if (emptyMsg) emptyMsg.classList.remove('hidden');
+                if (swipeHint) swipeHint.classList.add('hidden');
                 return;
             }
 
-            if (current >= matching.length) {
-                current = 0;
-            }
-            slides.forEach((s) => s.classList.add('hidden'));
-            matching[current].classList.remove('hidden');
+            if (emptyMsg) emptyMsg.classList.add('hidden');
+            if (swipeHint) swipeHint.classList.remove('hidden');
+            matching[0].classList.remove('hidden');
         }
 
-        async function handleAction(url) {
-            const matching = getMatchingSlides();
-            if (!matching.length) return;
-            const activeSlide = matching[current] || matching[0];
-            current = slides.indexOf(activeSlide);
-            const postId = activeSlide.dataset.postId;
+        function resetCard(card) {
+            card.classList.remove('dragging');
+            card.style.transform = '';
+            card.style.opacity = '';
+            card.querySelector('.swipe-badge.save').style.opacity = 0;
+            card.querySelector('.swipe-badge.skip').style.opacity = 0;
+        }
 
-            leftBtn.disabled = true;
-            if (rightBtn) rightBtn.disabled = true;
+        async function completeSwipe(card, direction) {
+            if (isSubmitting) return;
+            isSubmitting = true;
+
+            const isSave = direction === 'right';
+            const url = isSave ? SAVE_URL : REJECT_URL;
+            const postId = card.dataset.postId;
+
+            // move the card off-screen
+            card.classList.remove('dragging');
+            const flyX = isSave ? window.innerWidth : -window.innerWidth;
+            const flyRotate = isSave ? 25 : -25;
+            card.style.transform = `translateX(${flyX}px) rotate(${flyRotate}deg)`;
+            card.style.opacity = '0';
+
+            if (!IS_LOGGED_IN) {
+                setTimeout(() => {
+                    const idx = slides.indexOf(card);
+                    if (idx !== -1) slides.splice(idx, 1);
+                    card.remove();
+                    renderCurrentCard();
+                    isSubmitting = false;
+                }, 260);
+                return;
+            }
 
             try {
                 const resp = await fetch(url, {
@@ -172,11 +192,23 @@
                 });
 
                 if (resp.ok) {
-                    showNextSlide();
+                    // wait for animation to finish, then remove card
+                    setTimeout(() => {
+                        const idx = slides.indexOf(card);
+                        if (idx !== -1) slides.splice(idx, 1);
+                        card.remove();
+                        renderCurrentCard();
+                        isSubmitting = false;
+                    }, 260);
+                } else {
+                    // reset back if the server rejected the request
+                    resetCard(card);
+                    isSubmitting = false;
                 }
-            } finally {
-                leftBtn.disabled = false;
-                if (rightBtn) rightBtn.disabled = false;
+            } catch (err) {
+                console.error('Swipe request failed:', err);
+                resetCard(card);
+                isSubmitting = false;
             }
         }
 
@@ -190,43 +222,75 @@
                 return postTags.includes(activeTab);
             });
         }
-        
-        function openFeed(tabName) {
-            activeTab = tabName;
-            current = 0;
 
-            tabButtons.forEach((btn) => {
-                btn.classList.toggle('active', btn.dataset.tab === tabName);
+        slides.forEach((card) => {
+            let startX = 0;
+            let currentX = 0;
+            let isDragging = false;
+
+            const saveBadge = card.querySelector('.swipe-badge.save');
+            const skipBadge = card.querySelector('.swipe-badge.skip');
+
+            card.addEventListener('pointerdown', (e) => {
+                if (isSubmitting || e.target.closest('a')) return;
+
+                isDragging = true;
+                startX = e.clientX;
+                currentX = 0;
+                card.classList.add('dragging');
+                card.setPointerCapture(e.pointerId);
             });
 
-            const matchingSlides = getMatchingSlides();
-            slides.forEach((s) => s.classList.add('hidden'));
+            card.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
 
-            if (!matchingSlides.length) {
-                if (emptyMsg) emptyMsg.classList.remove('hidden');
-                return;
-            }
+                currentX = e.clientX - startX;
+                const rotation = currentX * 0.05;
+                card.style.transform = `translateX(${currentX}px) rotate(${rotation}deg)`;
 
-            if (emptyMsg) emptyMsg.classList.add('hidden');
-            matchingSlides[0].classList.remove('hidden');
-        }
+                const progress = Math.min(Math.abs(currentX) / SWIPE_THRESHOLD, 1);
+                if (currentX > 0) {
+                    saveBadge.style.opacity = progress;
+                    skipBadge.style.opacity = 0;
+                } else {
+                    skipBadge.style.opacity = progress;
+                    saveBadge.style.opacity = 0;
+                }
+            });
+            const endDrag = () => {
+                if (!isDragging) return;
+                isDragging = false;
 
-        tabButtons.forEach((btn) => {
-            btn.addEventListener('click', () => openFeed(btn.dataset.tab));
+                if (currentX > SWIPE_THRESHOLD) {
+                    completeSwipe(card, 'right');
+                } else if (currentX < -SWIPE_THRESHOLD) {
+                    completeSwipe(card, 'left');
+                } else {
+                    resetCard(card);
+                }
+            };
+
+            card.addEventListener('pointerup', endDrag);
+            card.addEventListener('pointercancel', endDrag);
         });
 
-        if (rightBtn) {
-            leftBtn.addEventListener('click', () =>
-                handleAction("{{ url_for('rejected') }}"));
+        //replace tab switching functionality
+        tabButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                tabButtons.forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
+                renderCurrentCard();
+            });
+        });
+        //keybinds for accessibility cuz sometimes mousepads are hard to use/no mouse
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT') return;
+            const matching = getMatchingSlides();
+            if (!matching.length) return;
 
-            rightBtn.addEventListener('click', () =>
-                handleAction("{{ url_for('savepost') }}"));
-        } else {
-            leftBtn.addEventListener('click', showNextSlide);
-        }
-
-    })();
-
+            if (e.key === 'ArrowRight') completeSwipe(matching[0], 'right');
+            if (e.key === 'ArrowLeft') completeSwipe(matching[0], 'left');
+        });
+})();
 </script>
-
 {% endblock %}
