@@ -302,10 +302,11 @@ def remove_post_tags(conn, post_id):
 def get_followed_tags(conn, uid):
     '''get all the tags a user follows'''
     with dbi.dict_cursor(conn) as curs:
-        curs.execute(''' select tag_name 
+        curs.execute(''' select tag.tag_id, tag.tag_name 
             from tag
             inner join followed_tags using (tag_id)
-            where followed_tags.uid = %s''', [uid])
+            where followed_tags.uid = %s
+            order by tag.tag_name asc''', [uid])
         return curs.fetchall()
 
 def remove_followed_tags(conn, uid):
@@ -423,6 +424,37 @@ def can_access_image(conn, filename, uid):
             [filename, uid])
         return curs.fetchone() is not None
 
+def get_unseen_posts(conn, uid):
+    '''gets posts a user has not yet seen'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username,
+            GROUP_CONCAT(DISTINCT t.tag_name) AS tags FROM post p
+            JOIN user u ON p.uid = u.uid
+            LEFT JOIN post_tag pt ON p.post_id = pt.post_id
+            LEFT JOIN tag t ON pt.tag_id = t.tag_id
+            WHERE (p.exp_date IS NULL OR p.exp_date >= CURDATE())
+            AND NOT EXISTS (
+                SELECT 1 FROM seen s WHERE p.post_id = s.post_id AND s.uid = %s
+            )
+            GROUP BY p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username
+            ORDER BY p.post_id DESC
+        ''', [uid])
+        return curs.fetchall()
+
+def get_unseen_tag_posts(conn, tag_id, uid):
+    '''get unseen and unexpired posts for a specific tag'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name FROM post p
+            JOIN post_tag pt ON p.post_id = pt.post_id
+            WHERE pt.tag_id = %s
+            AND (p.exp_date IS NULL OR p.exp_date >= CURDATE())
+            AND NOT EXISTS (
+                SELECT 1 FROM seen s WHERE p.post_id = s.post_id AND s.uid = %s)
+            ORDER BY p.post_id DESC
+        ''', [tag_id, uid])
+        return curs.fetchall()
 
 
 

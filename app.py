@@ -55,58 +55,31 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 def index():
     '''create main home feed that displays unseen posts
         depending on whether or not the user is logged in'''
+    conn = dbi.connect()
+
     if session.get('logged_in'):
         uid = session.get('uid')
-        conn = dbi.connect()
-        curs = dbi.dict_cursor(conn)
-        curs.execute('''
-            SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username,
-            GROUP_CONCAT(DISTINCT t.tag_name) AS tags FROM post p
-            JOIN user u ON p.uid = u.uid
-            LEFT JOIN post_tag pt ON p.post_id = pt.post_id
-            LEFT JOIN tag t ON pt.tag_id = t.tag_id
-            WHERE (p.exp_date IS NULL OR p.exp_date >= CURDATE())
-              AND NOT EXISTS (SELECT 1 FROM seen s WHERE p.post_id = s.post_id AND s.uid = %s )
-            GROUP BY p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username
-            ORDER BY p.post_id DESC ''', [uid])
-        post = curs.fetchall()
-        curs.execute('''
-            SELECT t.tag_id, t.tag_name FROM followed_tags ft
-            JOIN tag t ON ft.tag_id = t.tag_id WHERE ft.uid = %s
-            ORDER BY t.tag_name ASC
-        ''', [uid])
-        followedtags = curs.fetchall()
+        post = query.get_feed_posts(conn, uid)
+        followedtags = query.get_followed_tags(conn, uid)
 
         feeds = {'Main': post}
+
         for tag in followedtags:
-            curs.execute('''
-                SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name FROM post p
-                JOIN post_tag pt ON p.post_id = pt.post_id 
-                WHERE pt.tag_id = %s
-                AND (p.exp_date IS NULL OR p.exp_date >= CURDATE())
-                AND NOT EXISTS (
-                    SELECT 1 FROM seen s WHERE p.post_id = s.post_id AND s.uid = %s)
-                ORDER BY p.post_id DESC
-            ''', [tag['tag_id'], uid])
-            feeds[tag['tag_name']] = curs.fetchall()
-        return render_template('main.html', page_title='Home', username=session.get('username'), post=post, followedtags=followedtags, feeds=feeds)
+            feeds[tag['tag_name']] = query.get_unseen_tag_posts(
+                conn, tag['tag_id'], uid)
+
+        return render_template('main.html', page_title='Home',
+                               username=session.get('username'),
+                               post=post, followedtags=followedtags,
+                               feeds=feeds)
+
     else:
-        conn = dbi.connect()
-        curs = dbi.dict_cursor(conn)
-        curs.execute('''
-            SELECT p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username,
-            GROUP_CONCAT(DISTINCT t.tag_name) AS tags FROM post p
-            JOIN user u ON p.uid = u.uid
-            LEFT JOIN post_tag pt ON p.post_id = pt.post_id
-            LEFT JOIN tag t ON pt.tag_id = t.tag_id
-            WHERE p.public = 1
-              AND (p.exp_date IS NULL OR p.exp_date >= CURDATE())
-            GROUP BY p.post_id, p.title, p.description, p.exp_date, p.file_name, u.username
-            ORDER BY p.post_id DESC
-        ''')
-        post = curs.fetchall()
+        post = query.get_public_posts(conn)
         feeds = {'Main': post}
-        return render_template('main.html', page_title='Home', username=None, post=post, followedtags=[], feeds=feeds)
+
+        return render_template('main.html', page_title='Home',
+                               username=None, post=post,
+                               followedtags=[], feeds=feeds)
 
 @app.route('/search/')
 def search_post():
